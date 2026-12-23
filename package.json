@@ -1,0 +1,11 @@
+{
+  "name": "gymdex",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GymDex - Fitness-PWA: Maschine fotografieren, Saetze loggen, Essen tracken.",
+  "scripts": {
+    "start": "node tools/serve.cjs 5180",
+    "check": "node tools/check.cjs"
+  }
+}

@@ -1,0 +1,84 @@
+/* GymDex – Stile nur für die View 'food' (Essen, Menge-Sheet, Hinzufügen-Sheet). Gemeinsame Bausteine stehen in app.css.
+   Kein Grün hier: Zielfarbe kommt nur über .goalbar.reached aus app.css. */
+
+/* ---------- Kopf: ‹ Heute › ---------- */
+.food-daynav { display: inline-flex; align-items: center; gap: 0; max-width: 100%; }
+.food-daynav .icon-btn { color: var(--ink); flex: none; }
+.food-daynav .icon-btn:first-child { margin-left: -12px; }
+.food-daynav .icon-btn:disabled { opacity: 0.3; }
+.food-daytitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.food-daytitle.is-date { font-size: 28px; }
+
+/* ---------- Zusammenfassung ---------- */
+.food-summary { touch-action: pan-y; gap: 12px; }
+.food-kcal-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.food-kcal-sub { font-size: 15px; color: var(--muted); }
+.food-protein .goalbar-row { font-size: 17px; }
+.food-protein .goalbar-label { font-weight: 600; }
+.food-protein .goalbar-track { height: 6px; border-radius: 3px; }
+.food-macros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.food-sums { font-size: 17px; font-weight: 600; }
+.food-link { align-self: flex-start; margin-left: -8px; }
+
+/* ---------- Aktionen ---------- */
+.food-actions-wrap { display: flex; flex-direction: column; gap: 8px; }
+.food-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.food-empty-line { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; text-align: center; }
+
+/* ---------- Zuletzt ---------- */
+.food-recent-wrap { display: flex; flex-direction: column; gap: 6px; }
+.food-recent .chip { height: 36px; padding: 0 14px; font-size: 14px; }
+.food-recent .chip svg { color: var(--ink); }
+
+/* ---------- Mahlzeiten ---------- */
+.food-meal { gap: 0; }
+.food-meal-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.food-meal-name { font-size: 17px; font-weight: 600; flex: none; }
+.food-meal-sum { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.food-meal-head .btn-text { flex: none; }
+.food-meal-head .icon-btn { margin-right: -10px; }
+.food-meal .list { margin-top: 2px; }
+.food-row-brand { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
+
+/* ---------- Menge-Sheet ---------- */
+.food-amount-body { display: flex; flex-direction: column; gap: 14px; }
+.food-head { display: flex; align-items: center; gap: 12px; }
+.food-head-img, .food-head-ph { width: 56px; height: 56px; border-radius: 12px; flex: none; background: var(--surface-2); object-fit: cover; }
+.food-head-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.food-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.food-head-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.food-head-brand { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.food-head-per { font-size: 13px; color: var(--muted); }
+.food-head-edit { align-self: flex-start; margin-left: -8px; min-height: 32px; font-size: 13px; }
+.food-sk { height: 12px; width: 50%; border-radius: 6px; margin-top: 4px; }
+.food-sk.w70 { width: 70%; }
+.food-for { text-align: center; }
+.food-live { font-size: 15px; font-weight: 500; text-align: center; }
+.food-hint { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 15px; color: var(--muted-strong); }
+.food-hint svg { color: var(--muted); }
+.food-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.food-val { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); text-align: left; }
+.food-val:active { background: var(--hairline-strong); }
+.food-val-label { font-size: 13px; color: var(--muted); }
+.food-val-num { font-size: 20px; font-weight: 600; }
+.food-val.is-empty .food-val-num { color: var(--muted); font-weight: 500; }
+.food-per-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.food-unit-seg { width: 120px; flex: none; }
+
+/* ---------- Hinzufügen-Sheet ---------- */
+.food-add-body { display: flex; flex-direction: column; gap: 12px; }
+.food-panel { display: flex; flex-direction: column; gap: 12px; }
+.food-search { position: relative; }
+.food-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.food-search input { padding-left: 40px; }
+.food-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.food-list-title { padding: 4px 0 2px; }
+.food-status { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 4px; font-size: 15px; color: var(--muted); text-align: center; }
+.food-row-actions { display: flex; align-items: center; gap: 2px; }
+.food-star { color: var(--muted); }
+.food-star.on { color: var(--ink); }
+.food-quick-add { min-width: 72px; white-space: nowrap; }
+.food-thumb { width: 40px; height: 40px; border-radius: 10px; flex: none; background: var(--surface-2); object-fit: cover; }
+.food-thumb-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.food-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.food-add .stepper-label { margin-bottom: 0; }

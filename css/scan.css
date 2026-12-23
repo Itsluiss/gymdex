@@ -1,0 +1,101 @@
+/* GymDex – Stile für die View 'scan' (Scanner), das Satz-Sheet (.sset-*) und „Maschine wählen“ (.mpick-*).
+   Gemeinsame Bausteine stehen in app.css. Kein Rot; Grün nur für Rekord, Erfolgs-Morph und den Barcode-Treffer-Blitz. */
+
+/* ---------- Scanner (Vollbild, immer dunkel) ---------- */
+.scan { position: fixed; inset: 0; z-index: 1; background: #0b0b0c; color: #fff; display: flex; flex-direction: column; overflow: hidden; }
+.scan-video, .scan-frozen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #0b0b0c; }
+.scan-frozen { z-index: 1; }
+.scan-top { position: relative; z-index: 3; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: calc(var(--safe-t) + 10px) 12px 8px; }
+.scan-top .segmented { width: min(100%, 240px); margin: 0 auto; background: rgba(255, 255, 255, 0.16); }
+.scan-top .segment { color: rgba(255, 255, 255, 0.8); }
+.scan-top .segment[aria-selected="true"] { background: #fff; color: #111; box-shadow: none; }
+.scan-icon-btn { color: #fff; }
+.scan-icon-btn:active { background: rgba(255, 255, 255, 0.16); }
+.scan-icon-btn[aria-pressed="true"] { background: #fff; color: #111; }
+.scan-stage { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.scan-brackets, .scan-reticle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.scan-brackets { width: min(70vw, 300px); aspect-ratio: 1; }
+.scan-reticle { width: min(82vw, 360px); aspect-ratio: 2 / 1; border-radius: 16px; }
+.scan-corner { position: absolute; width: 28px; height: 28px; border: 2.5px solid rgba(255, 255, 255, 0.92); }
+.scan-corner.tl { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.scan-corner.tr { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+.scan-corner.bl { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+.scan-corner.br { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
+.scan-reticle.flash .scan-corner { border-color: var(--accent); }
+.scan-reticle.flash { animation: scanFlash 450ms var(--ease); }
+@keyframes scanFlash { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 40% { box-shadow: 0 0 0 10px var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.scan-hint { position: absolute; left: 16px; right: 16px; top: calc(50% + min(35vw, 150px) + 18px); text-align: center; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); transition: opacity 400ms var(--ease); pointer-events: none; }
+.scan-hint.fade { opacity: 0; }
+.scan-bottom { position: relative; z-index: 3; width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 16px calc(var(--safe-b) + 18px); display: flex; flex-direction: column; gap: 14px; }
+.scan-bottom-panel { display: flex; flex-direction: column; gap: 14px; }
+.scan-recent { display: flex; justify-content: center; gap: 12px; }
+.scan-recent-item { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 72px; color: #fff; font-size: 11px; font-weight: 500; }
+.scan-recent-item .thumb { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9); transition: transform 120ms var(--ease); }
+.scan-recent-item:active .thumb { transform: scale(0.94); }
+.scan-recent-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.scan-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.scan-controls-b { grid-template-columns: 1fr 1fr; }
+.scan-side { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.scan-side:active { background: rgba(255, 255, 255, 0.14); }
+.scan-shutter { position: relative; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: transparent; margin: 0 auto; }
+.scan-shutter::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #fff; transition: transform 120ms var(--ease); }
+.scan-shutter:active::after { transform: scale(0.88); }
+.scan-shutter:disabled { opacity: 0.5; }
+.scan-counter { min-height: 18px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.scan-chips .chip { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.scan-chips .chip:active { background: rgba(255, 255, 255, 0.3); }
+.scan-fallback { position: relative; z-index: 2; width: 100%; max-width: 400px; color: var(--ink); }
+/* spezifischer als input[type="text"] in app.css, sonst gewinnt dort die 16-px-Schrift */
+.sheet-body input.scan-code-input { text-align: center; font-size: 22px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Satz-Sheet ---------- */
+.sset { display: flex; flex-direction: column; gap: 14px; }
+.sset-head { display: flex; align-items: center; gap: 12px; }
+.sset-head-text { flex: 1; min-width: 0; }
+.sset-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Inline-Feld wie .text-input-inline – spezifischer als input[type="text"] in app.css, das sonst Rahmen/Hintergrund/44 px setzt */
+.sset-head input.sset-name-input { width: 100%; min-height: 32px; padding: 2px 0; border: 0; border-bottom: 1px solid var(--hairline-strong); border-radius: 0; background: none; font-size: 17px; font-weight: 600; }
+.sset-head input.sset-name-input:focus { border-bottom-color: var(--ink); }
+.sset-head-actions .btn-sm, .sset-edit-actions .btn-sm { min-height: 44px; }
+.sset-status { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sset-shimmer { display: inline-block; width: 150px; max-width: 100%; height: 18px; border-radius: 6px; vertical-align: middle; }
+.sset-head-actions { display: flex; align-items: center; flex: none; margin-right: -8px; }
+.sset-dup { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.sset-context { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--muted); }
+.sset-ctx-set { padding: 2px 7px; border-radius: 7px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+.sset-ctx-set:active { background: var(--hairline-strong); }
+.sset-ctx-pr { padding: 2px 4px; color: var(--accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sset-steppers { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; align-items: start; }
+.sset-stepper { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sset-steppers .stepper { gap: 0; }
+.sset-steppers .stepper-btn { width: 44px; height: 44px; }
+.sset-steppers .stepper-btn::before { width: 40px; height: 40px; }
+.sset-steppers .stepper-value { font-size: 32px; padding: 2px 4px; }
+.sset.recognizing .stepper-value { position: relative; color: transparent; }
+.sset.recognizing .stepper-value::after { content: "–"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.sset-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sset-sets .chip { font-variant-numeric: tabular-nums; }
+.sset-edit-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.sset-foot { display: flex; flex-direction: column; gap: 2px; }
+.sset-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sset-counter { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn-primary.sset-pr { animation: ssetPop 300ms var(--ease); }
+@keyframes ssetPop { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.sset-menu input[type="date"] { width: auto; min-height: 40px; padding: 6px 10px; }
+
+/* ---------- Maschine wählen ---------- */
+.mpick { display: flex; flex-direction: column; gap: 14px; }
+.mpick-head { display: flex; align-items: center; gap: 12px; }
+.mpick-photo { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: none; background: var(--surface-2); }
+.mpick-question { font-size: 17px; font-weight: 600; }
+.mpick-alts { display: flex; flex-direction: column; gap: 6px; }
+.mpick-list { display: flex; flex-direction: column; gap: 10px; }
+.mpick-section { margin-top: 4px; font-size: 15px; font-weight: 600; }
+.mpick-group { margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); }
+.mpick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mpick-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 96px; min-width: 0; padding: 10px 6px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-weight: 500; }
+.mpick-tile:active { background: var(--hairline-strong); }
+.mpick-tile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpick-own { display: flex; align-items: center; gap: 8px; }
+.mpick-own input { flex: 1; min-width: 0; }
+.mpick-empty { padding: 12px 0; text-align: center; font-size: 15px; color: var(--muted); }

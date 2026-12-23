@@ -1,0 +1,16 @@
+/* GymDex – Stile nur für die View 'weight' (css/weight.css). Gemeinsame Bausteine stehen in app.css. */
+
+.weight-current { gap: 4px; }
+.weight-current .big-number { margin: 2px 0 4px; }
+.weight-avg { font-size: 15px; }
+
+.weight-chart-card .segmented { margin-bottom: 2px; }
+.weight-chart { margin-top: 4px; }
+.weight-legend { text-align: center; }
+
+.weight-entry .card-title-right { color: var(--ink); }
+.weight-date { width: auto; min-height: 36px; padding: 6px 10px; font-size: 15px; border-radius: 10px; }
+
+.weight-hist .row-right { color: var(--ink); }
+.weight-hist-right { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.weight-hist-right .micro { line-height: 1; }

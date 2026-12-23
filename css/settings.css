@@ -1,0 +1,42 @@
+/* GymDex – Stile nur für die View 'settings' (css/settings.css). Gemeinsame Bausteine stehen in app.css. */
+
+/* Seite: Karten je Gruppe im Abstand der .page */
+.settings-body { display: flex; flex-direction: column; gap: 12px; }
+
+/* Zeilen ohne Kartenabstand, damit die Haarlinien (.setting-row + .setting-row) durchlaufen */
+.settings-rows { display: flex; flex-direction: column; }
+.settings-rows .setting-text { min-width: 0; }
+
+/* Zeile mit breitem Steuerelement unter der Beschriftung (Trainingstage) */
+.settings-row-stack { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 0; }
+.settings-row-stack .segmented { width: 100%; }
+
+/* Kurzes Segment rechts in der Zeile (Gewichtsschritt) */
+.settings-seg-inline { width: 184px; flex: none; }
+.settings-seg-inline .segment { font-size: 12px; padding: 0 2px; }
+
+/* KI-Key: Feld + Anzeigen/Verbergen + Einfügen */
+.settings-keyfield { display: flex; align-items: center; gap: 2px; }
+.settings-keyfield .settings-key-input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; letter-spacing: 0.2px; }
+.settings-keyfield .icon-btn { flex: none; }
+.settings-status { color: var(--muted); }
+.settings-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 15px; font-weight: 500; align-self: flex-start; }
+
+/* Vorschlag berechnen: Formelzeilen */
+.settings-calc { display: flex; flex-direction: column; }
+.settings-calc-row { display: flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 6px 0; font-size: 15px; }
+.settings-calc-row + .settings-calc-row { border-top: 1px solid var(--hairline); }
+.settings-calc-label { font-weight: 500; flex: none; }
+.settings-calc-formula { flex: 1; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.settings-calc-value { font-weight: 600; flex: none; min-width: 80px; text-align: right; }
+
+/* Import-Vorschau */
+.settings-summary { font-size: 17px; font-weight: 600; text-align: center; line-height: 1.45; }
+
+/* Home-Bildschirm-Anleitung */
+.settings-steps { display: flex; flex-direction: column; gap: 12px; }
+.settings-step { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.settings-step-num { width: 28px; height: 28px; border-radius: 14px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+
+/* Versteckter Datei-Dialog (display:none wäre auf iOS unzuverlässig) */
+.settings-file-input { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
