@@ -51,14 +51,15 @@ export default {
   render(root, params = []) {
     let mode = params[0] === 'barcode' ? 'barcode' : 'maschine';
     // Optionaler Zieltag (Essen-Tab mit anderem Tag): #/scan/barcode/2026-12-22
-    const targetDate = DATE_RE.test(params[1] || '') && params[1] <= today() ? params[1] : today();
+    let targetDate = DATE_RE.test(params[1] || '') && params[1] <= today() ? params[1] : today();
     const openedTs = Date.now();  // Zähler: Essen-Einträge des Zieltags, die seit dem Öffnen dazukamen (Rückgängig zählt zurück)
     let destroyed = false;
-    let camState = 'starting';   // 'starting' | 'ok' | 'denied' | 'missing'
+    let camState = 'starting';   // 'starting' | 'ok' | 'denied' | 'missing' | 'busy' (Kamera gerade belegt)
     let camToken = 0;
     let liveStream = null;       // der Stream, der gerade am <video> hängt (Sicherheitsnetz gegen verspätete Starts)
     let scanner = null, scannerStarting = null;
     let torchOn = false, busy = false, hintTimer = 0;
+    let busyTries = 0;           // automatische Neustarts nach „Kamera belegt“ (begrenzt, sonst Dauerschleife bei FaceTime & Co.)
 
     // ---------- DOM ----------
     const video = el('video', { class: 'scan-video', playsInline: true, muted: true, autoplay: true });
@@ -112,16 +113,20 @@ export default {
           return;
         }
         liveStream = stream;
-        camState = 'ok';
+        camState = 'ok'; busyTries = 0;
         torchOn = false; torchBtn.hidden = !torchSupported(); torchBtn.setAttribute('aria-pressed', 'false');
         renderMode();
         if (mode === 'barcode') startScanner();
       } catch (e) {
         if (destroyed || token !== camToken) return;
         const name = (e && e.name) || '';
-        camState = name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError' ? 'denied' : 'missing';
+        const denied = name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError';
+        // iOS meldet eine belegte Kamera (FaceTime/PiP, Rückkehr aus dem Hintergrund) als NotReadable/Abort – ist keine fehlende Kamera
+        const camBusy = name === 'NotReadableError' || name === 'AbortError' || name === 'TrackStartError';
+        camState = denied ? 'denied' : camBusy ? 'busy' : 'missing';
         console.warn('[scan] Kamera', name, e && e.message);
         renderMode();
+        if (camBusy && busyTries++ < 3) setTimeout(() => { if (!destroyed && camState === 'busy' && document.visibilityState !== 'hidden') startCam(); }, 1000);
       }
     }
     function stopAll() {
@@ -228,9 +233,10 @@ export default {
         enterkeyhint: 'search', 'aria-label': 'Barcode', onKeydown: (e) => { if (e.key === 'Enter') submit(); },
       });
       const hintEl = caption('Die Ziffern unter dem Strichcode (8 oder 13 Stellen).');
+      // „Suchen“ neben dem Feld statt im Footer: der iOS-Ziffernblock hat keine Return-Taste und verdeckt den Footer
       const h = openSheet({
-        title: 'Barcode eingeben', size: 'auto', content: el('div', { class: 'stack' }, input, hintEl),
-        footer: button('Suchen', { kind: 'primary', full: true, onClick: submit }), onClose: resumeScan,
+        title: 'Barcode eingeben', size: 'auto', onClose: resumeScan,
+        content: el('div', { class: 'stack' }, el('div', { class: 'scan-code-row' }, input, button('Suchen', { kind: 'primary', size: 'sm', onClick: submit })), hintEl),
       });
       fixSheetClose(h);
       function submit() {
@@ -283,7 +289,7 @@ export default {
       e.target.value = '';
       if (!file) return;
       try {
-        const dataURL = await fileToDataURL(file, { max: 1024, quality: 0.82 });
+        const dataURL = await fileToDataURL(file, { max: mode === 'barcode' ? 1600 : 1024, quality: 0.82 });   // Barcode: mehr Auflösung für kleine Codes
         if (destroyed) return;
         if (mode === 'barcode') {
           const code = await decodeImage(dataURL);
@@ -346,16 +352,18 @@ export default {
     /** Kamera verweigert/fehlt: Karte mit Datei-Aufnahme + Wege ohne Kamera – Loggen ist nie blockiert */
     function renderFallback() {
       clear(fallback);
-      const show = camState === 'denied' || camState === 'missing';
+      const show = camState === 'denied' || camState === 'missing' || camState === 'busy';
       fallback.hidden = !show;
       if (!show) return;
-      const text = camState === 'denied' ? 'Erlauben unter Einstellungen → Safari → Kamera' : 'Keine Kamera gefunden – du kannst trotzdem alles eintragen.';
+      const text = camState === 'denied' ? 'Erlauben unter Einstellungen → Safari → Kamera'
+        : camState === 'busy' ? 'Kamera gerade belegt – gleich nochmal' : 'Keine Kamera gefunden – du kannst trotzdem alles eintragen.';
       const rows = mode === 'maschine'
         ? [button('Foto aufnehmen', { kind: 'primary', icon: 'camera', full: true, onClick: () => captureInput.click() }),
           button('Ohne Foto', { kind: 'secondary', full: true, onClick: pickWithoutPhoto })]
         : [button('Code eingeben', { kind: 'primary', icon: 'barcode', full: true, onClick: openCodeEntry }),
           button('Suchen', { kind: 'secondary', icon: 'search', full: true, onClick: openSearch }),
           button('Barcode fotografieren', { kind: 'text', full: true, onClick: () => captureInput.click() })];
+      if (camState !== 'denied') rows.push(button('Erneut versuchen', { kind: 'secondary', full: true, onClick: () => startCam() }));
       fallback.append(el('div', { class: 'semibold' }, 'Kamera nicht verfügbar'), caption(text), ...rows);
     }
     function close() { router.back(mode === 'barcode' ? '/essen' : '/heute'); }
@@ -366,7 +374,11 @@ export default {
         camToken++;   // ein noch laufender Start wird beim Eintreffen verworfen
         stopAll();
         if (camState === 'ok') camState = 'starting';
-      } else if (!destroyed) startCam();
+      } else if (!destroyed) {
+        // iOS setzt die PWA fort statt neu zu laden: ohne Routen-Datum zählt nach Mitternacht der neue Tag
+        if (!DATE_RE.test(params[1] || '')) targetDate = today();
+        startCam();
+      }
     };
     document.addEventListener('visibilitychange', onVis);
     const off = store.onStores(['sets', 'machines', 'foods', 'foodEntries'], () => { if (destroyed) return; renderRecent(); renderFoodChips(); updateCounter(); });

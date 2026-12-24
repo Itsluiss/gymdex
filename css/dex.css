@@ -12,7 +12,7 @@
 
 /* ---------- Dex: Raster + Karten ---------- */
 .dex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.card.dex-card { gap: 0; cursor: pointer; }
+.card.dex-card { gap: 0; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .dex-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .dex-card-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .dex-card-body { display: flex; align-items: center; gap: 2px; padding: 8px 2px 8px 12px; min-height: 60px; }

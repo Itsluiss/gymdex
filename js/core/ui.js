@@ -172,7 +172,29 @@ export function haptic() {
 // ---------- Sheet ----------
 const sheetStack = [];
 function layerEl() { return document.getElementById('layer') || document.body; }
-function appInert(on) { const app = document.getElementById('app'); if (app) app.inert = on; document.body.classList.toggle('sheet-open', on); }
+// Hintergrund sperren: inert + body position:fixed (iOS ignoriert overflow:hidden fürs Touch-Scrollen), Scrollposition merken.
+// lockY = Re-Entry-Guard: Sheet über Sheet / Dialog über Sheet darf die gemerkte Position nicht mit 0 überschreiben.
+let lockY = null;
+function appInert(on) {
+  const app = document.getElementById('app'); if (app) app.inert = on;
+  const b = document.body;
+  if (on) { if (lockY === null) { lockY = window.scrollY; b.style.top = -lockY + 'px'; b.classList.add('sheet-open'); } }
+  else if (lockY !== null) { const y = lockY; lockY = null; b.classList.remove('sheet-open'); b.style.top = ''; window.scrollTo(0, y); }
+}
+// iOS-Tastatur: nur der visualViewport schrumpft, der Layout-Viewport nicht → --kb (verdeckte Höhe) hebt offene Sheets an (.sheet bottom/max-height).
+// Läuft nur, solange ein Sheet offen ist; ohne visualViewport passiert nichts. Bei Pinch-Zoom (scale > 1) bleibt --kb 0.
+let kbOff = null;
+function watchKeyboard(on) {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  if (on) {
+    if (kbOff) return;
+    const upd = () => { const kb = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty('--kb', kb + 'px'); };
+    vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+    kbOff = () => { vv.removeEventListener('resize', upd); vv.removeEventListener('scroll', upd); document.documentElement.style.setProperty('--kb', '0px'); };
+    upd();
+  } else if (kbOff) { kbOff(); kbOff = null; }
+}
 /**
  * Bottom-Sheet. size: 'auto' | 'half' | 'full'. Rückgabe: { el, body, footer, setTitle, setFooter, close(result), closed: Promise }
  * Ein Sheet über einem Sheet versteckt das untere und bringt es beim Schließen zurück.
@@ -194,6 +216,7 @@ export function openSheet({ title = '', size = 'auto', content = null, footer = 
   if (prev) prev.hide();
   layer.append(backdrop, panel);
   appInert(true);
+  watchKeyboard(true);
   requestAnimationFrame(() => { backdrop.classList.add('in'); panel.classList.add('in'); });
   let resolveClosed; const closed = new Promise((r) => { resolveClosed = r; });
   let isClosed = false;
@@ -211,7 +234,7 @@ export function openSheet({ title = '', size = 'auto', content = null, footer = 
       panel.classList.remove('in'); backdrop.classList.remove('in'); panel.classList.add('out');
       setTimeout(() => { panel.remove(); backdrop.remove(); }, 260);
       const top = sheetStack[sheetStack.length - 1];
-      if (top) top.show(); else appInert(false);
+      if (top) top.show(); else { appInert(false); watchKeyboard(false); }
       try { onClose && onClose(result); } catch (e) { console.error('[sheet] onClose', e); }
       resolveClosed(result);
     },
@@ -219,6 +242,8 @@ export function openSheet({ title = '', size = 'auto', content = null, footer = 
   sheetStack.push(handle);
   if (closeOnBackdrop) backdrop.addEventListener('click', () => handle.close());
   attachSwipeDown(panel, [grabber, head], () => handle.close());
+  // Tastatur eingeblendet (≈300 ms): fokussiertes Feld im Sheet-Body sichtbar halten
+  panel.addEventListener('focusin', (e) => { const t = e.target; if (!(t instanceof Element) || !t.matches('input, textarea')) return; setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: 'nearest' }); }, 300); });
   return handle;
 }
 export function closeAllSheets() { for (const s of sheetStack.slice().reverse()) s.close(); }

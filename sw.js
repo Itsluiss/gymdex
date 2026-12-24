@@ -1,6 +1,6 @@
 // GymDex Service Worker – App-Hülle offline (stale-while-revalidate), API-Aufrufe nur Netz.
 // Bei jeder Veröffentlichung CACHE hochzählen.
-const CACHE = 'gymdex-v1';
+const CACHE = 'gymdex-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css', './css/home.css', './css/scan.css', './css/dex.css', './css/food.css', './css/calendar.css', './css/weight.css', './css/settings.css',
@@ -16,7 +16,8 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(SHELL.map((u) => cache.add(u).catch(() => null)));
+    // cache: 'reload' umgeht den HTTP-Cache (GitHub Pages max-age=600), sonst landen alte Dateien im neuen Cache
+    await Promise.all(SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)));
     await self.skipWaiting();
   })());
 });
@@ -33,15 +34,20 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // KI/Open Food Facts: nur Netz
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      try { const res = await fetch(req); const c = await caches.open(CACHE); c.put('./index.html', res.clone()); return res; }
-      catch { return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error(); }
+      // Netz zuerst, aber max. 3 s: bei schlechtem Empfang liefert der Cache die Hülle; nur echte Seiten (ok + same-origin) als index.html einlagern
+      const net = fetch(req);
+      try {
+        const res = await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
+        if (res.ok && res.type === 'basic') { const c = await caches.open(CACHE); c.put('./index.html', res.clone()); }
+        return res;
+      } catch { return (await caches.match('./index.html')) || (await caches.match('./')) || net.catch(() => Response.error()); }
     })());
     return;
   }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(req, { ignoreSearch: true });
-    const network = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
+    const network = fetch(req, { cache: 'no-cache' }).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
     return cached || (await network) || Response.error();
   })());
 });

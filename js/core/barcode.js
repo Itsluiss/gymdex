@@ -34,6 +34,7 @@ export async function startBarcodeScan(videoEl, { onCode, onError = null } = {})
   const Z = await loadZXing();
   const reader = makeReader(Z);
   let last = null, lastTs = 0, candidate = null, candidateCount = 0;
+  let gen = 0, viaStream = false;   // gen: verwirft späte Ergebnisse von decodeFromVideoElement; viaStream: Ausweichpfad (stop() beendet dort den Stream)
   const state = { paused: false, stopped: false, controls: null };
   const handle = (result) => {
     if (!result || state.paused || state.stopped) return;
@@ -48,7 +49,11 @@ export async function startBarcodeScan(videoEl, { onCode, onError = null } = {})
   };
   const cb = (result, err) => {
     if (result) handle(result);
-    else if (err && onError && !(err.name && /NotFoundException|ChecksumException|FormatException/.test(err.name || String(err)))) onError(err);
+    else if (err && onError) {
+      // minifiziert heißen alle ZXing-Ausnahmen gleich (err.name = 'e'); die Kennung steht in der statischen `kind`
+      const kind = (err.constructor && err.constructor.kind) || err.name || String(err);
+      if (!/NotFoundException|ChecksumException|FormatException/.test(kind)) onError(err);
+    }
   };
   try {
     state.controls = await reader.decodeFromVideoElement(videoEl, cb);
@@ -56,15 +61,34 @@ export async function startBarcodeScan(videoEl, { onCode, onError = null } = {})
     // Ausweich: eigenen Stream übergeben
     const stream = videoEl.srcObject;
     if (!stream) throw e;
+    viaStream = true;
     state.controls = await reader.decodeFromStream(stream, videoEl, cb);
   }
   return {
     get paused() { return state.paused; },
-    pause() { state.paused = true; },
-    resume() { state.paused = false; candidate = null; candidateCount = 0; },
-    stop() {
-      state.stopped = true;
+    /** Schleife wirklich anhalten (spart Akku bei offenem Sheet); auf dem Ausweichpfad würde stop() den Kamera-Stream beenden → nur Flag */
+    pause() {
+      state.paused = true;
+      if (viaStream) return;
+      gen++;
       try { state.controls && state.controls.stop(); } catch { /* egal */ }
+      state.controls = null;
+    },
+    resume() {
+      state.paused = false; candidate = null; candidateCount = 0;
+      if (viaStream || state.stopped || state.controls) return;
+      const my = ++gen;
+      reader.decodeFromVideoElement(videoEl, cb)
+        .then((c) => {
+          if (my !== gen || state.stopped) { try { c.stop(); } catch { /* egal */ } return; }
+          state.controls = c;
+        })
+        .catch((e) => console.warn('[barcode] resume', e));
+    },
+    stop() {
+      state.stopped = true; gen++;
+      try { state.controls && state.controls.stop(); } catch { /* egal */ }
+      state.controls = null;
     },
   };
 }
@@ -74,6 +98,8 @@ export async function decodeImage(dataURL) {
   try {
     const Z = await loadZXing();
     const reader = makeReader(Z);
+    // Einzelbild: TRY_HARDER (DecodeHintType ist im Vendor nicht exportiert, Wert 3) – probiert auch gedrehte Codes und tastet mehr Zeilen ab
+    try { reader.hints.set(3 /* DecodeHintType.TRY_HARDER */, true); reader.setHints(reader.hints); } catch { /* ohne TRY_HARDER weiter */ }
     const result = await reader.decodeFromImageUrl(dataURL);
     const text = result ? String(result.getText()) : '';
     return EAN_UPC.test(text) ? text : null;

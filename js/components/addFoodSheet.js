@@ -174,7 +174,7 @@ function buildSearch(ctx, done) {
 // ---------- Schnell ----------
 function buildQuick(ctx, done) {
   const labeled = (label, node) => el('div', { class: 'field' }, el('div', { class: 'stepper-label' }, label), node);
-  const nameIn = el('input', { type: 'text', placeholder: 'Name (optional, z. B. Döner)', autocomplete: 'off', autocapitalize: 'sentences', 'aria-label': 'Name' });
+  const nameIn = el('input', { type: 'text', placeholder: 'Name (optional, z. B. Döner)', autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', 'aria-label': 'Name', onKeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
   const kcalSt = stepper({ value: 500, step: 50, min: 0, max: LIMITS.kcal.max, decimals: 0, unit: 'kcal', size: 'md', title: 'Kalorien' });
   const protSt = stepper({ value: 30, step: 5, min: 0, max: 500, decimals: 0, unit: 'g', size: 'md', title: 'Protein' });
   const carbSt = stepper({ value: 0, step: 5, min: 0, max: 1000, decimals: 0, unit: 'g', size: 'sm', title: 'Kohlenhydrate' });

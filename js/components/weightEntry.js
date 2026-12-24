@@ -115,6 +115,9 @@ export function weightEntry({ date = today(), compact = false, onSaved = null } 
     if (pendingValue === null) step.set(prefill(), { silent: true });
     refresh(false);
   });
+  // App wechselt in den Hintergrund: iOS pausiert Timer und kann die App beenden → ausstehende Änderung sofort speichern
+  const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+  document.addEventListener('visibilitychange', onHide);
   refresh(false);
 
   return {
@@ -131,6 +134,7 @@ export function weightEntry({ date = today(), compact = false, onSaved = null } 
       if (destroyed) return;
       destroyed = true;
       off();
+      document.removeEventListener('visibilitychange', onHide);
       flush();
     },
   };

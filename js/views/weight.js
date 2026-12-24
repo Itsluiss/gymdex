@@ -2,7 +2,7 @@
 
 import * as store from '../core/store.js';
 import { back } from '../core/router.js';
-import { el, clear, page, header, card, cardTitle, caption, button, segmented, svgLine, listRow, toast, emptyState } from '../core/ui.js';
+import { el, clear, page, header, card, cardTitle, caption, button, segmented, svgLine, listRow, toast, emptyState, onVisible } from '../core/ui.js';
 import { weightTrend, weightAverageSeries } from '../core/stats.js';
 import { fmtKg, fmtKgDelta, fmtNum } from '../core/format.js';
 import { today, addDays, diffDays, fmtDay, fmtDayTitle } from '../core/dates.js';
@@ -21,6 +21,7 @@ export default {
   render(root) {
     let range = 30;
     let selectedDate = today();
+    let renderedToday = today();  // Tag des letzten Renderns – Datumswechsel bei fortgesetzter App (iOS lädt nicht neu)
     let showAll = false;
     let entryCardEl = null;
     let entryTitleEl = null;
@@ -141,6 +142,8 @@ export default {
     function render() {
       const y = window.scrollY;
       const t = today();
+      if (selectedDate === renderedToday && t !== renderedToday) selectedDate = t; // „Heute“ war gewählt → neuer Tag, kein Nachtrag auf gestern
+      renderedToday = t;
       if (selectedDate > t) selectedDate = t;
       if (entry.getDate() !== selectedDate) entry.setDate(selectedDate);
       clear(root);
@@ -156,9 +159,13 @@ export default {
 
     render();
     const off = store.onStores(['weights', 'settings'], () => render());
+    const offVisible = onVisible(() => { if (today() !== renderedToday) render(); });
+    const tick = setInterval(() => { if (today() !== renderedToday) render(); }, 60000); // Datumswechsel bei offener App
 
     return () => {
       off();
+      offVisible();
+      clearInterval(tick);
       entry.destroy();
     };
   },

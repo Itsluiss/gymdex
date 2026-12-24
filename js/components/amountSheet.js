@@ -263,7 +263,7 @@ export function openAmountSheet({ food = null, entry = null, date = null, meal =
     } else {
       const e = st.entry || {};
       const vals = { name: e.name || '', kcal: isNum(e.kcal) ? Math.round(e.kcal) : 0, protein: isNum(e.protein) ? round1(e.protein) : 0, carbs: isNum(e.carbs) ? round1(e.carbs) : 0, fat: isNum(e.fat) ? round1(e.fat) : 0 };
-      const nameIn = el('input', { type: 'text', placeholder: 'Name', value: vals.name, autocomplete: 'off', autocapitalize: 'sentences', onInput: (ev) => { vals.name = ev.target.value; } });
+      const nameIn = el('input', { type: 'text', placeholder: 'Name', value: vals.name, autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', onInput: (ev) => { vals.name = ev.target.value; }, onKeydown: (ev) => { if (ev.key === 'Enter') ev.target.blur(); } });
       body.append(el('div', { class: 'field' }, el('div', { class: 'field-label' }, 'Name'), nameIn));
       body.append(el('div', { class: 'food-fields' },
         valueTile({ label: 'kcal', unit: 'kcal', decimals: 0, max: LIMITS.kcal.max, get: () => vals.kcal, set: (v) => { vals.kcal = v; } }),
@@ -317,8 +317,9 @@ export function openAmountSheet({ food = null, entry = null, date = null, meal =
       body.append(el('div', { class: 'hstack' }, labelBtn, fileIn));
     }
     if (st.note) body.append(caption(st.note));
-    const nameIn = el('input', { type: 'text', placeholder: 'Name', value: m.name, autocomplete: 'off', autocapitalize: 'sentences', onInput: (ev) => { m.name = ev.target.value; validate(); } });
-    const brandIn = el('input', { type: 'text', placeholder: 'Marke (optional)', value: m.brand, autocomplete: 'off', onInput: (ev) => { m.brand = ev.target.value; } });
+    // enterkeyhint + Enter→blur: als Home-Bildschirm-App zeigt iOS keine „Fertig“-Leiste über der Tastatur
+    const nameIn = el('input', { type: 'text', placeholder: 'Name', value: m.name, autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', onInput: (ev) => { m.name = ev.target.value; validate(); }, onKeydown: (ev) => { if (ev.key === 'Enter') ev.target.blur(); } });
+    const brandIn = el('input', { type: 'text', placeholder: 'Marke (optional)', value: m.brand, autocomplete: 'off', enterkeyhint: 'done', onInput: (ev) => { m.brand = ev.target.value; }, onKeydown: (ev) => { if (ev.key === 'Enter') ev.target.blur(); } });
     body.append(el('div', { class: 'stack' }, nameIn, brandIn));
     const unitSeg = segmented({ items: [{ id: 'g', label: 'g' }, { id: 'ml', label: 'ml' }], value: m.unit, className: 'food-unit-seg', onChange: (id) => { m.unit = id; render(); } });
     body.append(el('div', { class: 'food-per-row' }, el('div', { class: 'field-label' }, `Nährwerte pro 100 ${m.unit}`), unitSeg.el));

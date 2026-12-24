@@ -98,15 +98,26 @@ function openDB() {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, opts);
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // WebKit schließt Verbindungen unerwartet (Hintergrund, Speicherdruck) → nächster Zugriff öffnet neu
+      db.onclose = () => { dbPromise = null; };
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error || new Error('IndexedDB konnte nicht geöffnet werden'));
     req.onblocked = () => reject(new Error('IndexedDB blockiert'));
   });
   return dbPromise;
 }
-function tx(name, mode, fn) {
+function tx(name, mode, fn, retry = true) {
   return openDB().then((db) => new Promise((resolve, reject) => {
-    const t = db.transaction(name, mode);
+    let t;
+    try { t = db.transaction(name, mode); } catch (e) {
+      // Verbindung schon geschlossen (InvalidStateError) → einmal neu öffnen und wiederholen
+      if (retry && e && e.name === 'InvalidStateError') { dbPromise = null; return resolve(tx(name, mode, fn, false)); }
+      return reject(e);
+    }
     const s = t.objectStore(name);
     let result;
     const r = fn(s);

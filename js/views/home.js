@@ -249,7 +249,7 @@ export default {
       const dis = s.dismissed || {};
       const out = [];
       if (!dis.install && !isStandalone()) {
-        out.push(hintCard('install', 'Zum Home-Bildschirm hinzufügen', 'Teilen → „Zum Home-Bildschirm“ – so bleiben Kamera-Freigabe und Daten dauerhaft erhalten.'));
+        out.push(hintCard('install', 'Zum Home-Bildschirm hinzufügen', 'Teilen → „Zum Home-Bildschirm“. Zuerst installieren, dann eintragen – Safari und die App haben getrennte Speicher, und im Safari-Tab löscht iOS deine Daten nach 7 Tagen ohne Besuch. Vorhandenes überträgst du per Einstellungen → Exportieren/Importieren, nur den KI-Key trägst du in der App neu ein.'));
       }
       if (!dis.goals && !s.goals) {
         out.push(hintCard('goals', 'Ziele festlegen', 'Kalorien und Protein pro Tag einmal eintragen – dann siehst du hier, was heute noch übrig ist.', { label: 'Ziele festlegen', to: '/einstellungen' }));

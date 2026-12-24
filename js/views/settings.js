@@ -16,6 +16,7 @@ import { LIMITS, nameNorm } from '../core/constants.js';
 
 const VERSION_LABEL = '1.0';          // APP_VERSION aus app.js darf hier nicht importiert werden
 const BACKUP_REMINDER_DAYS = 30;
+const BACKUP_REMINDER_DAYS_TAB = 5;   // nicht installiert (Safari-Tab): iOS löscht Daten nach 7 Tagen ohne Besuch → früher erinnern
 const DAY_MS = 86400000;
 const KEY_SAVE_DELAY = 400;           // ms nach dem letzten Tastendruck wird der Key gespeichert
 const MAX_IMPORT_VERSION = 1;
@@ -155,15 +156,16 @@ function prepareMerge(data) {
   out.weights = (data.weights || []).map((w) => (w && w.date && localWeights.has(w.date) && localWeights.get(w.date) !== w.id ? { ...w, id: localWeights.get(w.date) } : w));
   return out;
 }
-/** Erinnerung: letztes Backup älter als 30 Tage – oder nie gesichert, obwohl die ältesten Daten > 30 Tage alt sind. */
+/** Erinnerung: letztes Backup älter als 30 Tage (im Browser-Tab: 5 Tage) – oder nie gesichert, obwohl die ältesten Daten so alt sind. */
 function backupDue(lastBackupAt) {
   const st = store.state;
   const rows = [...st.sets, ...st.foodEntries, ...st.weights];
   if (!rows.length && !st.machines.length) return false;
-  if (lastBackupAt) return Date.now() - lastBackupAt > BACKUP_REMINDER_DAYS * DAY_MS;
+  const days = isStandalone() ? BACKUP_REMINDER_DAYS : BACKUP_REMINDER_DAYS_TAB;
+  if (lastBackupAt) return Date.now() - lastBackupAt > days * DAY_MS;
   let oldest = Infinity;
   for (const r of rows) { const t = Number(r.createdAt || r.ts); if (t > 0 && t < oldest) oldest = t; }
-  return Number.isFinite(oldest) && Date.now() - oldest > BACKUP_REMINDER_DAYS * DAY_MS;
+  return Number.isFinite(oldest) && Date.now() - oldest > days * DAY_MS;
 }
 
 // ---------- View ----------
@@ -502,9 +504,14 @@ function mount(root) {
       if (canShareFile(file)) {
         try { await navigator.share({ files: [file], title: 'GymDex-Backup' }); delivered = true; } catch (e) {
           if (e && e.name === 'AbortError') return;     // vom Nutzer abgebrochen – kein Backup
+          console.warn('[settings] share', e);
         }
       }
-      if (!delivered) downloadBlob(blob, name);
+      if (!delivered) {
+        // iOS-Home-Bildschirm-App: der Download-Fallback speichert dort oft nichts → kein falsches „Backup erstellt“
+        if (navigator.standalone === true) { toast('Teilen fehlgeschlagen – bitte noch einmal versuchen'); return; }
+        downloadBlob(blob, name);
+      }
       store.saveSettings({ lastBackupAt: Date.now() });
       toast(`Backup erstellt · ≈ ${fmtBytes(blob.size)}`);
     } catch (e) {
@@ -613,6 +620,7 @@ function mount(root) {
           step(2, 'Wähle „Zum Home-Bildschirm“.', 'plus'),
           step(3, 'Tippe oben rechts auf „Hinzufügen“.', 'check')),
         caption('Als App vom Home-Bildschirm bleiben Kamera-Freigabe und Daten dauerhaft erhalten – ohne Browserleiste.'),
+        caption('Zuerst installieren, dann eintragen: Safari und die installierte App haben getrennte Speicher, und im Safari-Tab löscht iOS deine Daten nach 7 Tagen ohne Besuch. Vorhandenes überträgst du per Daten → Exportieren/Importieren – nur den KI-Key trägst du in der App neu ein.'),
         caption('Android (Chrome): Menü ⋮ → „App installieren“.')),
       footer: button('Verstanden', { kind: 'primary', full: true, onClick: () => sheet.close() }),
     });
@@ -627,7 +635,7 @@ function mount(root) {
     if (!ok) return;
     destroyed = true;                                   // kein Neuaufbau mehr, die Seite wird gleich neu geladen
     try { await store.clearAll(); } catch (e) { console.error('[settings] clearAll', e); }
-    try { navigator.serviceWorker?.controller?.postMessage('clear-cache'); } catch { /* egal */ }
+    // App-Hülle (Service-Worker-Cache) bleibt – sie enthält keine Nutzerdaten, und offline müsste das Neuladen sonst scheitern
     setTimeout(() => { location.hash = '#/heute'; location.reload(); }, 200);
   }
 

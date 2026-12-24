@@ -18,6 +18,7 @@ Die App muss über **https** laufen (Kamera + Home-Bildschirm-Installation). Am 
 1. Ordner als Repository auf GitHub hochladen (öffentlich reicht, es liegt kein Schlüssel im Code).
 2. Repository → Settings → Pages → Branch `main`, Ordner `/ (root)` → Speichern.
 3. Link `https://<name>.github.io/<repo>/` am iPhone in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
+   Zuerst installieren, dann Daten/Key eingeben – Safari-Tab und installierte App haben getrennte Speicher (im Safari-Tab löscht iOS Daten nach 7 Safari-Nutzungstagen ohne Besuch); Export/Import überträgt alles außer dem KI-Key.
 4. In der App: Heute → Zahnrad → **KI-Erkennung** → Gemini-Key einfügen (kostenlos unter https://aistudio.google.com/apikey).
    Ohne Key funktioniert alles, nur die Maschine wählst du dann selbst aus der Liste.
 
@@ -38,4 +39,4 @@ tools/serve.cjs       Dev-Server · tools/check.cjs Syntax-Check · tools/test-c
 
 ## Daten sichern
 
-Einstellungen → Daten → **Exportieren (JSON)**. Die Datei enthält alles (auf Wunsch mit Fotos) und lässt sich über **Importieren** wieder einspielen.
+Einstellungen → Daten → **Exportieren (JSON)**. Die Datei enthält alles außer dem KI-Key (auf Wunsch mit Fotos) und lässt sich über **Importieren** wieder einspielen.

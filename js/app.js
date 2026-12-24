@@ -65,7 +65,7 @@ async function boot() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   await store.init();
-  if (store.state.persistError) console.warn('Speichern nicht möglich:', store.state.persistError);
+  if (store.state.persistError) { console.warn('Speichern nicht möglich:', store.state.persistError); toast({ text: 'Speichern nicht möglich – Eingaben gehen beim Schließen verloren', ms: 10000 }); }
   store.on('error', (e) => toast(e.message || 'Fehler beim Speichern'));
   store.on('change', (e) => { if (e.store === 'settings') applyTheme(); if (e.store === 'sets' || e.store === 'all') updateHeuteDot(); });
 
@@ -78,6 +78,13 @@ async function boot() {
   updateHeuteDot();
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    // Neue Version: der neue SW übernimmt sofort (skipWaiting/claim), die Seite läuft aber mit den alten Modulen weiter → Hinweis statt stillem Mischstand.
+    // hadSW verhindert den Hinweis bei der Erstinstallation; neu geladen wird nur auf Tipp (keine Reload-Schleife).
+    let hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadSW) toast({ text: 'Neue Version geladen', actionLabel: 'Neu starten', onAction: () => location.reload(), ms: 10000 });
+      hadSW = true;
+    });
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
   }
 }

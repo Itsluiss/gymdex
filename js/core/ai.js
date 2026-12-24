@@ -65,7 +65,11 @@ async function geminiCall({ prompt, image, key, timeoutMs, maxTokens, json = tru
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens, ...(json ? { response_mime_type: 'application/json' } : {}) },
+            generationConfig: {
+              temperature: 0.2, maxOutputTokens: maxTokens, ...(json ? { response_mime_type: 'application/json' } : {}),
+              // 2.5-Modelle: Denken aus – die Denk-Tokens zählen sonst in maxOutputTokens (leere Antwort, 5–15 s); 2.0-flash lehnt das Feld ab (400)
+              ...(model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            },
           }),
         });
         if (res.status === 400 || res.status === 401 || res.status === 403) throw new AIError('auth', MESSAGES.auth);
@@ -78,7 +82,7 @@ async function geminiCall({ prompt, image, key, timeoutMs, maxTokens, json = tru
       }, timeoutMs);
     } catch (e) {
       lastErr = e;
-      if (e instanceof AIError && (e.code === 'model' || e.code === 'quota')) continue; // nächstes Modell probieren
+      if (e instanceof AIError && (e.code === 'model' || e.code === 'quota' || e.code === 'parse')) continue; // nächstes Modell probieren (parse = leere Antwort)
       throw e;
     }
   }
@@ -138,7 +142,7 @@ export async function identifyMachine(imageDataURL, known = []) {
 Known machines of this user (JSON): ${JSON.stringify(knownList)}
 If the photo shows one of them, return its id as matchId (confidence 0-1). Otherwise matchId=null and propose a short German name as used in German gyms (prefer exactly one of these names when it fits: ${STD_NAMES.join(', ')}), the trained muscles (choose only from: ${MUSCLES.join(', ')}), and the category (one of: ${CATEGORIES.join(', ')}). Also list up to 3 alternatives (known ids or new names), most likely first. If the photo shows no gym equipment, set name_de to "" and confidence to 0.
 Return only JSON: {"matchId": string|null, "name_de": string, "category": string, "muscles": string[], "confidence": number, "alternatives": [{"matchId": string|null, "name_de": string}]}`;
-  const r = await vision({ prompt, image: imageDataURL, timeoutMs: 9000, maxTokens: 400 });
+  const r = await vision({ prompt, image: imageDataURL, timeoutMs: 9000, maxTokens: 800 });
   const knownIds = new Set(knownList.map((k) => k.id));
   const matchId = r.matchId && knownIds.has(r.matchId) ? r.matchId : null;
   const muscles = Array.isArray(r.muscles) ? r.muscles.filter((m) => MUSCLES.includes(m)) : [];
