@@ -13,7 +13,9 @@ Dann im Browser `http://localhost:5180` öffnen (Handy-Ansicht in den Entwickler
 
 ## Aufs iPhone bringen
 
-Die App muss über **https** laufen (Kamera + Home-Bildschirm-Installation). Am einfachsten: GitHub Pages (kostenlos).
+**Online-Version:** https://itsluiss.github.io/gymdex/ (GitHub Pages aus dem Repository `Itsluiss/gymdex`, Branch `main`). Am iPhone in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
+
+Die App muss über **https** laufen (Kamera + Home-Bildschirm-Installation). So ist sie eingerichtet (GitHub Pages, kostenlos):
 
 1. Ordner als Repository auf GitHub hochladen (öffentlich reicht, es liegt kein Schlüssel im Code).
 2. Repository → Settings → Pages → Branch `main`, Ordner `/ (root)` → Speichern.
@@ -22,7 +24,7 @@ Die App muss über **https** laufen (Kamera + Home-Bildschirm-Installation). Am 
 4. In der App: Heute → Profil (Personen-Symbol oben rechts, derselbe Knopf auf Essen) → **KI-Erkennung** → Anbieter „Gemini (gratis)“ oder „Claude“ wählen → Key einfügen („Einfügen“). Den Gemini-Key gibt es kostenlos unter https://aistudio.google.com/apikey, den Claude-Key unter https://platform.claude.com.
    Ohne Key funktioniert alles, nur wählst du Maschinen dann selbst aus der Liste und trägst Mahlzeiten von Hand ein.
 
-Bei jeder Veröffentlichung: in `sw.js` die Zeile `const CACHE = 'gymdex-v10'` hochzählen (v11, v12 …), damit das Handy die neue Version lädt – zusammen mit `VERSION` in `js/core/constants.js` und `"version"` in `package.json` (beide gleich, derzeit 1.1.0). Neue Dateien zusätzlich in `SHELL` in `sw.js` eintragen.
+Bei jeder Veröffentlichung: in `sw.js` die Zeile `const CACHE = 'gymdex-v10'` hochzählen (v11, v12 …), damit das Handy die neue Version lädt – zusammen mit `VERSION` in `js/core/constants.js` und `"version"` in `package.json` (beide gleich, derzeit 1.1.0). Neue Dateien zusätzlich in `SHELL` in `sw.js` eintragen. Danach `git push` – GitHub Pages veröffentlicht den neuen Stand nach etwa einer Minute.
 
 ## Aufbau
 
