@@ -1,5 +1,8 @@
 // GymDex – feste Listen: Muskeln, Gruppen, Kategorien, Trainingsarten, Mahlzeiten, Standard-Maschinen.
 
+/** App-Version (eine Quelle): app.js exportiert sie als APP_VERSION, Einstellungen zeigen sie unter „App“. */
+export const VERSION = '1.1.0';
+
 export const MUSCLES = [
   'Brust', 'Oberer Rücken', 'Latissimus', 'Unterer Rücken', 'Schultern', 'Bizeps', 'Trizeps',
   'Quadrizeps', 'Beinbeuger', 'Gesäß', 'Waden', 'Adduktoren/Abduktoren', 'Bauch',
@@ -30,15 +33,16 @@ export function groupsOf(machine) {
 
 export const CATEGORIES = ['Maschine', 'Kabelzug', 'Freihantel', 'Körpergewicht', 'Cardio'];
 
-/** Trainingsarten für Kalender/Heute. `code` = 2 Buchstaben im Kästchen. */
+/** Trainingsarten für Kalender/Heute. `code` = 2 Buchstaben im Kästchen – nie ein Wochentag („SO“ = Sonntag) oder ein Wort („OK“): Oberkörper „OB“,
+ *  Andere „AN“. Gespeichert wird nur die id (workoutDays.type), Codes und Beschriftungen dürfen sich ändern. */
 export const TRAINING_TYPES = [
   { id: 'push', label: 'Push', code: 'PU' },
   { id: 'pull', label: 'Pull', code: 'PL' },
   { id: 'legs', label: 'Beine', code: 'BE' },
-  { id: 'upper', label: 'Oberkörper', code: 'OK' },
+  { id: 'upper', label: 'Oberkörper', code: 'OB' },
   { id: 'full', label: 'Ganzkörper', code: 'GK' },
   { id: 'cardio', label: 'Cardio', code: 'CA' },
-  { id: 'other', label: 'Sonstiges', code: 'SO' },
+  { id: 'other', label: 'Andere', code: 'AN' },
 ];
 export const typeById = (id) => TRAINING_TYPES.find((t) => t.id === id) || null;
 export const typeLabel = (id) => (typeById(id) || {}).label || '';
@@ -56,9 +60,19 @@ export const MEALS = [
   { id: 'snack', label: 'Snacks' },
 ];
 export const mealLabel = (id) => (MEALS.find((m) => m.id === id) || MEALS[3]).label;
+/** Portions-Chips im Meal-Sheet (½ · 1 · 1½ · 2) – skalieren alle Bestandteile einer KI-Mahlzeit. */
+export const PORTIONS = [0.5, 1, 1.5, 2];
+
+/** „Zum Home-Bildschirm“ (iOS Safari) – Install-Sheet in den Einstellungen und Install-Karte auf Heute rendern daraus. icon = ui.icon-Name. */
+export const INSTALL_STEPS = [
+  { n: 1, text: 'Öffne GymDex in Safari und tippe unten auf „Teilen“.', icon: 'share' },
+  { n: 2, text: 'Wähle „Zum Home-Bildschirm“.', icon: 'plusSquare' },   // Plus im Quadrat = das Symbol im Safari-Teilen-Menü
+  { n: 3, text: 'Tippe oben rechts auf „Hinzufügen“.', icon: 'check' },
+];
 /** Mahlzeit nach Uhrzeit: <11 Frühstück · 11–14:29 Mittag · 14:30–17:29 Snacks · 17:30–21:59 Abend · ab 22 Snacks */
 export function autoMeal(d = new Date()) {
   const h = d.getHours() + d.getMinutes() / 60;
+  if (h < 4) return 'snack';   // nach Mitternacht: Spätsnack, kein Frühstück
   if (h < 11) return 'breakfast';
   if (h < 14.5) return 'lunch';
   if (h < 17.5) return 'snack';

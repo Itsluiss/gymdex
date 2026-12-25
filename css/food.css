@@ -1,84 +1,200 @@
-/* GymDex – Stile nur für die View 'food' (Essen, Menge-Sheet, Hinzufügen-Sheet). Gemeinsame Bausteine stehen in app.css.
-   Kein Grün hier: Zielfarbe kommt nur über .goalbar.reached aus app.css. */
+/* GymDex – Stile nur für die View 'food' (Essen, Menge-Sheet, Hinzufügen-Sheet). Nur Layout und Präfix-Klassen .food-*;
+   Farben, Typo und Bausteine (Hero-Kachel, Zielbalken, Chips, Zeilen, Stat-Kacheln, Hinweiskarte .card.insight, Abschnittstitel, Overline-Gruppen)
+   kommen aus css/app.css – hier keine Farbwerte, Schriftgrößen nur über die Skala (--fs-*), Gewichte nur 400 · 600 · 700 · 900, keine negativen Ränder.
+   Kopf (‹ Heute ›) kommt aus ui.header({ nav }), das Mahlzeit-Sheet (.meal-*) aus css/meal.css. */
 
-/* ---------- Kopf: ‹ Heute › ---------- */
-.food-daynav { display: inline-flex; align-items: center; gap: 0; max-width: 100%; }
-.food-daynav .icon-btn { color: var(--ink); flex: none; }
-.food-daynav .icon-btn:first-child { margin-left: -12px; }
-.food-daynav .icon-btn:disabled { opacity: 0.3; }
-.food-daytitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.food-daytitle.is-date { font-size: 28px; }
+/* ---------- Hero: „Kalorien“ + Flamme oben rechts (.stat-icon wie die Kalorien-Kachel auf Heute; im Zielkorridor dieselbe Flamme in Limette-Tinte,
+   .stat-icon.is-reached – den Zustand trägt der Limette-Balken, kein zweiter ✓-Ring) · Zahl über Unterzeile (.stack-xs) · stummer Zielbalken · Makro-Spalten ---------- */
+.food-summary { position: relative; touch-action: pan-y; gap: 8px; } /* position: Bezug für .stat-icon (22 px, 14 px vom Rand) */
+.food-hero-top { display: flex; align-items: baseline; } /* .number-xl + .stat-unit „kcal“ (24 px aus app.css; der Abstand kommt aus .stat-unit 0,25 em) */
+.food-hero-sub, .food-macro-sub { color: var(--ink); opacity: 0.6; } /* = .stat-sub der Heute-Kacheln („VON 2.400“): ≥ 4.5:1 auf der weißen Kachel (--muted dort nur ≈ 4.4:1) */
+.food-macro-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* Netz – „VON 250 G“ und „+117 G ÜBER“ (≈ 80 px) passen ab 341 px in die Drittel-Spalte */
+@media (max-width: 340px) { .food-macro-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } } /* 320 px (Spalte ≈ 75 px): „+117 G“ über dem vollen neutralen Balken, „über“ liest VoiceOver weiter */
+/* über dem Ziel (stats.goalState 'over'): „+90 KCAL ÜBER“ / „+44 G ÜBER“ (ui.overSub/subValue: die Einheit läuft versal mit) wie .stat-tile.over auf Heute in
+   --muted-strong über einem vollen Balken (.track > .fill.over, app.css) – ein eigener, sichtbarer Zustand neben „läuft“ (Türkis) und „erreicht“ (Limette), nie Warnfarbe */
+.food-hero-sub.is-over, .food-macro.is-over .food-macro-sub { color: var(--muted-strong); opacity: 1; }
+.food-hero-link { align-self: flex-start; }
+.food-summary .goalbar { margin-top: 4px; }
+.food-summary .goalbar-row, .food-summary .goalbar-over { display: none; } /* die Zahl steht genau einmal (Hero-Zahl + Unterzeile „VON 2.400 · 355 KCAL ÜBRIG“) – der Balken trägt keine Beschriftung, keine Pille */
+.food-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+.food-macros.single { grid-template-columns: 1fr; } /* nur Protein (KH/Fett ausgeblendet) */
+.food-macro { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.food-macro-head { display: flex; align-items: center; gap: 6px; min-height: 18px; } /* .eyebrow „Protein“ (13/600 Satzschreibung) + Check-Ring bei erreichtem Ziel */
+.food-macro-val { white-space: nowrap; } /* .number-md (24/900) + „g“ 13 px – die Makro-Zahlen tragen wie in Referenz 2 */
+.food-macro-bar { margin-top: 2px; } /* Füllbreite per Inline-Style (reduced-motion-fest), Farbe aus .track > .fill(.accent | .over) */
 
-/* ---------- Zusammenfassung ---------- */
-.food-summary { touch-action: pan-y; gap: 12px; }
-.food-kcal-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.food-kcal-sub { font-size: 15px; color: var(--muted); }
-.food-protein .goalbar-row { font-size: 17px; }
-.food-protein .goalbar-label { font-weight: 600; }
-.food-protein .goalbar-track { height: 6px; border-radius: 3px; }
-.food-macros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.food-sums { font-size: 17px; font-weight: 600; }
-.food-link { align-self: flex-start; margin-left: -8px; }
+/* ---------- Aktionen: Foto · Barcode · Suche – drei gleich breite Knöpfe (15 px, Icon 20). Nie gekürzt: ein Knopf wird höchstens so breit wie sein
+   Inhalt (min-width), die anderen teilen den Rest – bei 320 px wird „Barcode“ ein paar Pixel breiter statt „Barc…“ ---------- */
+.food-actions { display: flex; gap: 8px; }
+.food-actions .btn { flex: 1 1 0; min-width: max-content; gap: 6px; padding: 0 8px; font-size: var(--fs-body); }
+.food-actions .btn > .icon { width: 20px; height: 20px; }
+.food-actions .btn-secondary { background: var(--surface-on-bg); box-shadow: inset 0 0 0 1px var(--hairline); } /* liegt direkt auf dem Grund: Kartenfläche + Haarlinie wie die Kopf-Knöpfe (Hell sonst Grau auf Grau) */
+.food-actions .btn-secondary:active:not(:disabled) { background: var(--surface-2); }
+@media (max-width: 360px) { .food-actions .btn { gap: 4px; padding: 0 6px; } .food-actions .btn > .icon { width: 18px; height: 18px; } } /* 320–360 px: alle drei passen ohne Ellipse */
 
-/* ---------- Aktionen ---------- */
-.food-actions-wrap { display: flex; flex-direction: column; gap: 8px; }
-.food-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.food-empty-line { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; text-align: center; }
+/* Hinweiskarte unter den Aktionen: Kern-Baustein .card.insight (Schale 36 px · .insight-title/-sub · rechts Chevron bzw. Plus-Ring).
+   Protein-Hinweis: die Unterzeile kürzt nur „z. B. 400 g Skyr natur“, „ = 44 g Protein“ bleibt immer stehen (auch bei 320 px) */
+.food-tip-sub { display: flex; }
+.food-tip-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.food-tip-gain { flex: none; white-space: pre; }
+/* „Wie gestern essen?“ (ganz leerer Tag): die Karte ist der Knopf (Druckzustand aus app.css), rechts der Plus-Ring wie bei jeder Mahlzeit – neutral, Glyphe in Tinte */
+.food-copy-day .food-copy-plus { color: var(--ink); }
+.food-text-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; } /* .text-link als Knopf („Ziele festlegen“): 44 px hoch, Text bündig mit der Kartenkante */
 
-/* ---------- Zuletzt ---------- */
-.food-recent-wrap { display: flex; flex-direction: column; gap: 6px; }
-.food-recent .chip { height: 36px; padding: 0 14px; font-size: 14px; }
-.food-recent .chip svg { color: var(--ink); }
+/* ---------- Zuletzt: Abschnittstitel (app.css) über der Chip-Reihe; Aufbau wie der Chip auf Heute (format.recentLabel): rundes Foto eines Gerichts
+   (.chip > .chip-photo, app.css), Name aus ganzen Wörtern in Tinte, Menge bzw. kcal als .chip-sub ---------- */
+.food-recent .chip svg { color: inherit; }
+.food-chip-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; } /* Netz für ein einzelnes Riesenwort – sonst kürzt shortName() auf ganze Wörter */
 
-/* ---------- Mahlzeiten ---------- */
+/* ---------- Mahlzeit-Karten: nur Mahlzeiten MIT Einträgen bekommen eine eigene Karte; die leeren stehen als Zeilen in EINER Karte ----------
+   Türkis je Karte höchstens einmal: das Plus der laufenden Mahlzeit (.is-active); alle anderen Plus-Ringe neutral mit Glyphe in Tinte. */
 .food-meal { gap: 0; }
-.food-meal-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.food-meal-name { font-size: 17px; font-weight: 600; flex: none; }
-.food-meal-sum { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.food-meal-head .btn-text { flex: none; }
-.food-meal-head .icon-btn { margin-right: -10px; }
-.food-meal .list { margin-top: 2px; }
-.food-row-brand { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
+.food-meal-head { display: flex; align-items: center; gap: 10px; min-height: 44px; } /* Kartentitel (.card-title 20/700) über der Summe „420 kcal · 24 g Protein“ · Plus-Ring */
+.food-meal-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.food-meal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Summe als leise Caption in Satzschreibung (13/600 --muted-strong, Ziffern tabellarisch) – dieselbe Schreibweise wie „28 g Protein“ in den Zeilen,
+   kein Versal-Label (ein Wert, eine Schreibweise je Karte). Steht unter dem Titel statt rechts daneben: rechts sitzt der Plus-Ring – die leise Zahl direkt
+   davor läse sich wie die Beschriftung des Knopfs –, und bis 360 px passen „Frühstück“ + „1.155 kcal · 81 g Protein“ + Ring nicht in eine Zeile
+   (je Karte mal daneben, mal darunter wäre unruhiger als EIN Aufbau) */
+.food-meal-sum { font-size: var(--fs-caption); line-height: 1.3; font-weight: 600; color: var(--muted-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.food-meal-add { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 50%; } /* der 32-px-Ring steht bündig an der Textkante (rechte Kante der Nährwert-Spalte) */
+.food-meal-add::after { content: ""; position: absolute; inset: -6px; } /* 44 px Trefferfläche */
+.food-meal-add .icon-ring:not(.cta) { color: var(--ink); } /* neutral: --surface-2 mit Plus in Tinte (nicht --muted – es bleibt eine Aktion) */
+.food-meal-add:active .icon-ring { transform: scale(0.94); }
+.food-meal-list { margin-top: 4px; }
+/* Eintragszeile (listRow .food-entry): jede Zeile trägt vorn 44 px Bild bzw. Glyphe (Zeile 8 + 44 + 8 = 60 px) – alle Karten auf einer Textkante.
+   Lange Namen bis 2 Zeilen statt „Vollkornbrot mit Hü…“ */
+.food-meal-list .row-inner { min-height: 60px; }
+.food-entry .row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; overflow-wrap: break-word; }
+.food-entry .row-meta { font-variant-numeric: tabular-nums; } /* „250 g“, „3 Teile · 390 g“ */
+.food-thumb-44 { width: 44px; height: 44px; border-radius: var(--radius-xs); } /* Foto der KI-Mahlzeit, Produktbild oder Glyphe */
+/* Bild-Ersatz (amountSheet.foodGlyph): Glyphe der Lebensmittelgruppe – Obst, Banane, Milchprodukt, Brot, Flocken/Getreide (Ähre), Reis/Nudeln/Beilagen
+   (Reisschale), Fleisch, Fisch, Ei, Gemüse, Getränk, Süßes, Nuss (auch für KI-Schätzungen); KI-Schätzung ohne erkennbare Gruppe Funken (nie das Mikrofon – das
+   ist der Aufnahmeknopf), Schnell-Eintrag Blitz – halb so groß wie die Kachel (22 bzw. 20 px) in --muted-strong auf --surface-2 (.thumb/.food-thumb) */
+.food-glyph { display: flex; align-items: center; justify-content: center; color: var(--muted-strong); }
+/* letzte Stufe ohne passende Gruppe: Monogramm (amountSheet.foodMonogram, erster Buchstabe) statt einer Spalte gleicher Besteck-Glyphen */
+.food-mono { display: flex; align-items: center; justify-content: center; color: var(--ink); font-size: var(--fs-row); line-height: 1; font-weight: 700; }
+.food-row-brand { margin-left: 6px; font-size: var(--fs-caption); font-weight: 400; color: var(--muted); }
+.food-row-nums { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-variant-numeric: tabular-nums; } /* rechte Spalte: kcal über Protein, rechtsbündig, Ziffern tabellarisch */
+.food-row-kcal { font-size: var(--fs-body); line-height: 1.25; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.food-row-p { font-size: var(--fs-caption); line-height: 1.3; font-weight: 400; color: var(--muted); white-space: nowrap; } /* „28 g Protein“ */
+/* Leere Mahlzeiten: Abschnittstitel „WEITERE MAHLZEITEN“ (app.css) über EINER Karte. Je Mahlzeit EINE Zeile Name 17/600 | Plus-Ring (52 px, der Name
+   mittig zum 32-px-Ring) ohne Platzhalter – den Leerstand hört nur VoiceOver (.sr-only: absolut gesetzt, belegt keine Rasterzelle); das türkise Plus der
+   laufenden Mahlzeit ist der eine Hinweis. Bietet der Vortag etwas, steht unter dem Namen der Chip „↻ Wie gestern · 640 kcal“ (.has-copy: Name | Plus über
+   dem Chip; 34 px, eine Aktion statt Etikett-Pille). Kartenpolster 6 + Zeilenpolster 8 + (36 − 32) / 2 = 16 px bis zur Ringkante – die Kante jeder Karte. */
+.food-meals-rest { padding-top: 6px; padding-bottom: 6px; }
+.food-meal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name add"; align-items: center; column-gap: 12px; min-height: 52px; padding: 8px 0; }
+.food-meal-row.has-copy { grid-template-areas: "name add" "sub add"; row-gap: 6px; padding-bottom: 10px; } /* Chip unter dem Namen: 6 px Luft (die 44-px-Trefferfläche reicht 5 px darüber, nie in den Namen), unten 10 px */
+.food-meal-row + .food-meal-row { border-top: 1px solid var(--hairline); }
+.food-meal-row-name { grid-area: name; min-width: 0; font-size: var(--fs-row); line-height: 1.25; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* = .row-title */
+.food-meal-row > .food-meal-add { grid-area: add; }
+.food-meal-row > .food-copy-chip { grid-area: sub; justify-self: start; min-width: 0; max-width: 100%; }
+.food-copy-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* Netz für sehr schmale Telefone – die kcal (.chip-sub) bleiben stehen */
+.food-copy-chip .chip-sub { flex: none; }
+@media (max-width: 360px) { .food-copy-chip > .icon { display: none; } } /* 320–360 px: „Wie am Vortag 1.240 kcal“ passt ohne Kürzung neben den Plus-Ring */
 
-/* ---------- Menge-Sheet ---------- */
-.food-amount-body { display: flex; flex-direction: column; gap: 14px; }
-.food-head { display: flex; align-items: center; gap: 12px; }
-.food-head-img, .food-head-ph { width: 56px; height: 56px; border-radius: 12px; flex: none; background: var(--surface-2); object-fit: cover; }
-.food-head-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
-.food-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.food-head-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.food-head-brand { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.food-head-per { font-size: 13px; color: var(--muted); }
-.food-head-edit { align-self: flex-start; margin-left: -8px; min-height: 32px; font-size: 13px; }
-.food-sk { height: 12px; width: 50%; border-radius: 6px; margin-top: 4px; }
-.food-sk.w70 { width: 70%; }
+/* ---------- Menge-Sheet (Redesign §3.9): großer Stepper mit Einheit an der Zahl (stepper size 'xl' + unitInline, app.css: 60/900 wie der Gewicht-Hero),
+   Mengen-Chips mittig direkt darunter, Nährwert-Leiste, Overline-Gruppen ---------- */
+.food-amount-body { display: flex; flex-direction: column; gap: var(--sheet-gap); } /* EIN Sheet-Takt (16, app.css) – zugleich der Abstand einer Overline-Gruppe zum Block davor */
+/* Menge = EIN Bedienblock: Stepper und seine Mengen-Chips stehen enger zusammen (10 px) als die Blöcke des Sheets (16) */
+.food-amount-ctl { display: flex; flex-direction: column; gap: 10px; }
+/* Mengen-Chip, dessen Menge gerade gilt (Stepper = „Zuletzt 250 g“): Türkis-Umriss + zarte Fläche wie der übernommene Vorschlag im Satz-Sheet
+   (.sset-chip-up.is-applied), Text Tinte – die volle Türkis-Fläche bleibt dem Primärknopf (und den gewählten Mahlzeit-Chips, wie in jedem Sheet) */
+.food-presets .chip[aria-pressed="true"] { background: var(--cta-soft); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--cta); }
+/* Kopf mit Produkt (amountSheet paintHead): EIN Titel = Produktname (.sheet-title 24/700) + Marke 13 px dahinter, Bild 44 px davor (nur wenn vorhanden);
+   die zweite Kopfzeile „100 g: 63 kcal · 11 g Protein“ + „Bearbeiten“ bricht auf die volle Breite um (× bleibt neben dem Titel) */
+.sheet-header.food-sheet-head { flex-wrap: wrap; row-gap: 4px; padding-bottom: 12px; }
+.food-title-img { width: 44px; height: 44px; border-radius: var(--radius-xs); flex: none; object-fit: cover; background: var(--surface-2); }
+.food-title-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); } /* Bild-Ladefehler: Besteck statt Lücke */
+.food-title-brand { margin-left: 8px; font-size: var(--fs-caption); line-height: 1.3; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.food-sheet-sub { flex: 0 0 100%; display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.sheet-header.has-img .food-sheet-sub { padding-left: 52px; } /* unter dem Titel, nicht unter dem Bild (Bild 44 + Lücke 8) */
+.food-sheet-per { flex: 1; min-width: 0; font-size: var(--fs-caption); line-height: 1.35; font-weight: 400; color: var(--muted); }
+/* „100 g: 63 kcal · 11 g Protein · 4 g KH · 0,2 g Fett“ als Flex-Reihen (amountSheet paintHead): Teile untrennbar, Umbruch zwischen den Gruppen
+   (kcal · Protein | KH · Fett), sonst zwischen Teilen. Jeder Teil trägt sein „·“ VOR sich in der 12-px-Lücke (::before, right: 100 %); am Zeilenanfang
+   läge es links außerhalb der Reihe und wird abgeschnitten – kein „·“ am Zeilenende, keiner am Zeilenanfang */
+.food-per-list, .food-per-group { display: flex; flex-wrap: wrap; column-gap: 12px; min-width: 0; }
+.food-per-list { overflow: hidden; }
+.food-per-seg { position: relative; white-space: nowrap; }
+.food-per-seg::before { content: "·"; content: "·" / ""; position: absolute; right: 100%; width: 12px; text-align: center; } /* zweite Angabe: Punkt ohne Vorlesetext */
+.btn.food-head-edit { flex: none; min-height: 0; padding: 0; font-size: var(--fs-body); line-height: 1.3; } /* „Bearbeiten“ 15/600 Türkis bündig am Ende der Zeile */
+.btn.food-head-edit::after { top: -12px; bottom: -12px; left: -8px; right: -8px; } /* 20 px Zeile + 2 × 12 px = 44 px Trefferfläche */
+.food-sk { display: block; height: 12px; width: 50%; border-radius: 6px; margin-top: 4px; }
+.food-sheet-sub .food-sk { width: 70%; align-self: center; margin-top: 2px; } /* Lade-Zustand: Shimmer an der Stelle der Nährwert-Zeile */
 .food-for { text-align: center; }
-.food-live { font-size: 15px; font-weight: 500; text-align: center; }
-.food-hint { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 15px; color: var(--muted-strong); }
+/* Ohne Produkt-Kopf (Standard-Parameter von foodImage/foodPlaceholder, z. B. für Aufrufer außerhalb dieser Datei): 56-px-Bild bzw. Besteck-Platzhalter */
+.food-head-img, .food-head-ph { width: 56px; height: 56px; border-radius: var(--radius-sm); flex: none; background: var(--surface-2); object-fit: cover; }
+.food-head-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+/* Kleine Stepper (KH/Fett im Zwei-Spalten-Raster, Mitte nur ≈ 65 px) behalten die Einheit unter der Zahl – in Satzschreibung („g“ statt Versal-„G“) */
+.food-add .stepper-sm .stepper-unit { font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.food-presets { justify-content: center; } /* Mengen-Chips („Zuletzt 250 g“, „100 g“) mittig unter dem mittigen Stepper */
+/* Nährwert-Leiste (liveRow): jede Zelle Zahl + Einheit 20/900 (Einheit 13/600) über dem Nährstoff (.label) – „158 kcal / KALORIEN · 28 g / PROTEIN · …“
+   wie die Makro-Leiste im Mahlzeit-Sheet; Haarlinien dazwischen. Die Kalorien-Spalte ist nie schmaler als ihr Inhalt („1.240 kcal“ wird nie gekürzt). */
+.food-live { display: grid; grid-template-columns: minmax(max-content, 1fr) repeat(3, minmax(0, 1fr)); padding: 12px 4px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.food-live.two { grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr); } /* KH/Fett im Profil ausgeschaltet: nur Kalorien + Protein */
+.food-live-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0 4px; text-align: center; }
+.food-live-cell + .food-live-cell { box-shadow: inset 1px 0 0 var(--hairline); }
+.food-live-num { max-width: 100%; font-size: var(--fs-title); line-height: 1.1; font-weight: 900; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.food-live-unit { font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0; color: var(--muted); } /* das Leerzeichen steht IN der Einheit (≈ 3 px Abstand) */
+.food-live.is-empty .food-live-num { color: var(--muted); font-weight: 600; } /* noch keine Werte: „–“ */
+@media (max-width: 360px) { .food-live-num { font-size: var(--fs-row); } }
+/* Overline-Gruppe „MAHLZEIT“ über den Mahlzeit-Chips: alle vier bündig in EINER Zeile (Lücke 6, Polster 10, Rest gleich verteilt) – kein Überlauf, keine Randmaske */
+.food-meal-pick .chips { gap: 6px; -webkit-mask-image: none; mask-image: none; }
+.food-meal-pick .chip { flex: 1 0 auto; justify-content: center; padding: 0 10px; }
+@media (max-width: 360px) { .food-meal-pick .chip { padding: 0 6px; } } /* schmale Telefone (320–360 px): „Frühstück · Mittag · Abend · Snacks“ passen weiterhin in 15 px */
+.food-foot { display: flex; flex-direction: column; gap: 6px; } /* Fuß wie im Mahlzeit-Sheet: Primärknopf oben, „Löschen“ (Tinte, Papierkorb) mittig darunter */
+/* Primärknopf mit Ziel (amountSheet.setCtaLabel, auch im Schnell-Segment): „Zu Frühstück hinzufügen · 1.240 kcal“ braucht ≈ 295 px Text – bis 360 px
+   steht die Kurzform „Hinzufügen · 1.240 kcal“ (die Zahl bleibt immer, das Ziel zeigen die gewählten Mahlzeit-Chips darüber) */
+.food-cta-short { display: none; }
+@media (max-width: 360px) { .food-cta-long { display: none; } .food-cta-short { display: inline; } }
+.food-foot .btn-text, .food-foot .btn-destructive { align-self: center; }
+.food-hint { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-xs); background: var(--surface-2); font-size: var(--fs-body); color: var(--muted-strong); }
 .food-hint svg { color: var(--muted); }
-.food-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.food-val { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); text-align: left; }
-.food-val:active { background: var(--hairline-strong); }
-.food-val-label { font-size: 13px; color: var(--muted); }
-.food-val-num { font-size: 20px; font-weight: 600; }
-.food-val.is-empty .food-val-num { color: var(--muted); font-weight: 500; }
-.food-per-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.food-fields { gap: 8px; } /* .stat-grid.food-fields: 2 Spalten Wert-Kacheln (button.stat-tile.food-val, Tipp → Numpad): Nährstoff oben, Zahl + Einheit */
+.food-val { min-height: 76px; padding: 12px; gap: 2px; }
+.food-val.is-empty .stat-value { color: var(--muted); font-weight: 600; } /* noch kein Wert: „– kcal“ */
+.food-per-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } /* „NÄHRWERTE PRO 100 G“ (Einheit als ui.subUnit, versal wie die Zeile) + g|ml */
 .food-unit-seg { width: 120px; flex: none; }
 
-/* ---------- Hinzufügen-Sheet ---------- */
-.food-add-body { display: flex; flex-direction: column; gap: 12px; }
-.food-panel { display: flex; flex-direction: column; gap: 12px; }
+/* ---------- Hinzufügen-Sheet (Redesign §3.9: „Foto schätzen“ über dem Segment, Suchen | Schnell) ---------- */
+.food-add-body { display: flex; flex-direction: column; gap: var(--sheet-gap); } /* derselbe Sheet-Takt wie Menge- und Mahlzeit-Sheet */
+.food-panel { display: flex; flex-direction: column; gap: var(--sheet-gap); }
 .food-search { position: relative; }
-.food-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.food-search input { padding-left: 40px; }
+.food-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.food-search input { padding-left: 42px; }
 .food-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-.food-list-title { padding: 4px 0 2px; }
-.food-status { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 4px; font-size: 15px; color: var(--muted); text-align: center; }
+/* Sektionskopf als erstes Kind einer .overline-group (8 px über der Liste): EINE Overline links mit der Basis der Nährwerte („DEINE LEBENSMITTEL · JE 100 G“,
+   „OPEN FOOD FACTS · JE 100 ML“ – die Einheit als ui.subUnit läuft versal mit wie in jeder Versal-Zeile) – die Basis steht bei den Werten, nicht rechts über
+   den „+ 250 g“-Knöpfen, deren Kopf sie sonst zu sein scheint */
+.food-list-head { display: flex; align-items: baseline; min-width: 0; }
+.food-list-head > .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.food-status { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 4px; font-size: var(--fs-body); color: var(--muted); text-align: center; text-wrap: balance; }
+/* Trefferzeilen wie die Mahlzeit-Zeilen auf „Essen“: 40-px-Kachel vorn (Produktbild bzw. Glyphe der Lebensmittelgruppe, .food-thumb) · Name + Marke über der
+   Meta „372 kcal · 14 g Protein“ 13/400 mit tabellarischen Ziffern (Basis steht einmal im Kopf) · rechts ★ + „+ 250 g“ – 60 px hoch, passt ab 361 px neben
+   Kachel + Aktionen. Trennlinie ab der Textkante: listRow misst sie, 40 + 12 = 52 px ist der Rückfall. Bis 360 px entfällt die Glyphen-Spalte einer eigenen
+   Liste ohne Produktbild (.no-img): Name und Werte behalten die Breite, die Linie läuft durch. Internet-Treffer (rechts nur ›) behalten die Kachel immer. */
+.food-results .row-meta, .food-online .row-meta { font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.food-results .row-inner, .food-online-list .row-inner { min-height: 60px; }
+.food-results > .row, .food-online-list > .row { --row-indent: 52px; }
+/* left direkt statt --row-indent: listRow misst die Einrückung nur beim Aufbau und bei Größenwechsel – öffnet das Sheet im Segment „Schnell“, entsteht die
+   Liste im versteckten Panel ungemessen, und nach dem Wechsel auf „Suchen“ stünde die Linie bei der Rückfall-Einrückung 52 px, obwohl die Kachel fehlt */
+@media (max-width: 360px) { .food-results.no-img .food-thumb { display: none; } .food-results.no-img > .row + .row::before { left: 0; } }
+/* Rechte Spalte jeder Trefferzeile: Stern (feste 32-px-Spalte) · Schnell-Hinzufügen (mind. 88 px, mittig) – feste Kanten, der Stern springt nicht mit der Menge */
 .food-row-actions { display: flex; align-items: center; gap: 2px; }
-.food-star { color: var(--muted); }
-.food-star.on { color: var(--ink); }
-.food-quick-add { min-width: 72px; white-space: nowrap; }
-.food-thumb { width: 40px; height: 40px; border-radius: 10px; flex: none; background: var(--surface-2); object-fit: cover; }
-.food-thumb-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.icon-btn.food-star { width: 32px; height: 32px; color: var(--muted); background: transparent; } /* Favoriten-Stern ohne Kreisfläche (Druck: 32-px-Kreis): nur der Favorit ist gefüllt (Tinte), der Rest bleibt leise */
+.icon-btn.food-star::after { inset: -6px 0 -6px -12px; } /* 44 × 44 Trefferfläche, nur nach links erweitert (rechts liegt gleich die Pille) */
+.icon-btn.food-star.on { color: var(--ink); }
+.btn.food-quick-add { min-width: 88px; padding: 0 10px; justify-content: center; white-space: nowrap; } /* „+ 60 g“ und „+ 250 g“ gleich breit; Höhe --h-ctl aus .btn-sm */
+.food-thumb { width: 40px; height: 40px; border-radius: var(--radius-xs); flex: none; background: var(--surface-2); object-fit: cover; } /* Produktbild bzw. Glyphe (amountSheet.foodGlyph: .food-glyph, 20 px in --muted-strong) – in jeder Trefferzeile */
+.food-thumb-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); } /* Besteck nur, wenn der Name keinen Buchstaben hat */
+.food-quick-head { display: flex; align-items: center; gap: 10px; } /* Foto-Thumb (Vorbelegung aus dem Mahlzeit-Sheet) + Name */
+.food-quick-head input { flex: 1; min-width: 0; }
 .food-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.food-add .stepper-label { margin-bottom: 0; }
+
+/* ---------- Essen-Toasts (amountSheet.toastSub/toastList, liegen in #layer): Name wie eine iOS-Mitteilung – amountSheet setzt den vollen Namen, eine
+   Fassung aus ganzen Wörtern, die die Zeile füllt („Vollkornbrot mit Hüttenkäse…“), oder kürzt ihn selbst an der echten Kante („Vollkornbrot mit Hüttenk…“).
+   Die Box endet mit ihrem Text (flex 0 1 auto, keine CSS-Ellipse: die ließ bis zu eine Glyphe Luft vor dem „·“), die Meta („ · 3 Teile“, „ · 250 g“) trägt
+   ihren Trenner samt Leerzeichen als Text (pre) und bleibt immer sichtbar – vor und hinter dem Punkt derselbe Wortabstand, keine gap ---------- */
+.food-toast-sub { display: flex; min-width: 0; }
+.food-toast-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.food-toast-meta { flex: none; white-space: pre; }

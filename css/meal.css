@@ -1,0 +1,261 @@
+/* Mahlzeit-Sheet (js/components/mealSheet.js) – nur Layout, keine Farbwerte (nur Tokens aus css/app.css; Schrift über --fs-*, Stärken 400/600/700/900).
+   Besitz: food-Agent. Klassen .meal-* (Aufbau: Redesign-Spec §4.3 / DEV.md), Look wie die freigegebene Vorschau: Kopf (Foto 64 + Notizbox 64).
+   EIN Innentakt wie jedes Sheet (--sheet-gap zwischen den Blöcken, Overline-Gruppen ohne Ausgleich). Leerzustand wie ein iOS-Formular: Titel „Was hast du
+   gegessen?“ 24/700 wie jeder Sheet-Titel (.is-asking) → Feld (Erklärsatz als Platzhalter) → „ZULETZT“ → „ZUM BEISPIEL“ (EINE Chip-Reihe), das Sheet so hoch
+   wie dieser Inhalt; ab dem Schätzen (Sheet gleitet auf volle Höhe) ist der Sheet-Titel
+   der leise Kicker 15/600 und der Name 24/700 steht unter dem Kopf (Stift 8 px hinter dem letzten Wort; bis 340 px beide Titel 20/700). Bestandteile als
+   gruppierte Liste (--surface-2, Trennlinien ab dem Text eingerückt; der Name führt, Gramm und kcal 15/600), Overline-Gruppe „PORTION“ über dem Segment in
+   voller Breite, Summe allein („≈ 445 kcal“ bei KI-Schätzung, das ≈ klein und leicht wie die Einheit) + Nährwert-Leiste PROTEIN · KH · FETT, Overline-Gruppe
+   „MAHLZEIT“ mit Chips, Primärknopf „Zu Snacks hinzufügen · 445 kcal“ (bis 360 px „Hinzufügen · 445 kcal“). Laden = Platzhalter in der Geometrie des Ergebnisses.
+   Türkis = Aktion/Fokus (geänderte Zeilen 1,5 s DECKEND türkis getönt; „Egal“ der Rückfrage nie), Limette nur im Erfolgs-Morph, nichts rot. */
+
+/* ---------- Kopf: ab dem Schätzen ist der Sheet-Titel der leise Kicker 15/600 in --muted („Erkenne Mahlzeit …“ · „Mahlzeit erkannt“ · „Mahlzeit bearbeiten“)
+   wie „2/15 Steps“ über „Body Exercise“ in Referenz 1; den Inhaltstitel 24/700 (Name) trägt der Körper unter Foto + Notizbox. Im Leerzustand (.is-asking,
+   JS) ist der Titel selbst die Frage „Was hast du gegessen?“ – der unveränderte .sheet-title (24/700, bis 340 px 20/700: app.css) wie „Essen hinzufügen“
+   oder „Skyr natur“ derselben Essen-Strecke: EINE Titelstufe je Sheet (700 = Titel, 900 bleibt Zahlen/Display). Die Kopfzeile bleibt dabei 56 px hoch
+   (×-Knopf), weil die Frage bei jeder Breite einzeilig ist (320 px: ≈ 217 von 232 px): beim Schätzen bleibt die Notizbox an ihrem Platz unter der Kopfzeile
+   und wandert mit der Oberkante des gleitenden Sheets ---------- */
+.meal-sheet:not(.is-asking) .sheet-title { font-size: var(--fs-body); line-height: 1.3; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+
+/* ---------- Körper: EIN Innentakt wie jedes Sheet (--sheet-gap = Abstand einer Overline-Gruppe zum Block davor, app.css) ---------- */
+.meal-body { display: flex; flex-direction: column; gap: var(--sheet-gap); }
+
+/* ---------- Leerzustand (nur Notiz, noch nichts geschätzt): Titel = Frage (s. Kopf), darunter das Feld mit dem Erklärsatz als Platzhalter (s. Notizbox),
+   dann „ZULETZT“ (bis 4 Zeilen) und „ZUM BEISPIEL“ (Overline-Gruppen) je --sheet-gap darunter – derselbe Takt wie jede Overline im Sheet (.meal-meal,
+   app.css .overline-group); die Aktion ist der Fuß-Primärknopf „Schätzen“.
+   Höhe: so hoch wie der Inhalt (mittlere Höhe wie ein iOS-Sheet) statt der 92dvh von .sheet-full – sonst stünden ohne Tastatur ≈ 180 px Leere über dem Fuß
+   (ohne eigene Mahlzeiten ≈ 370 px). Die Obergrenze bleibt die von .sheet-full (92dvh − Tastatur, --kb): mit Tastatur bzw. bei 320 × 640 unverändert.
+   Weil das Sheet jetzt nicht mehr ohnehin bis oben reicht, hebt die iOS-Tastatur (--kb: bottom + max-height) es als Ganzes – das gleitet hier (sonst sprängen
+   Titel und Notizbox ≈ 200 px nach oben, sobald visualViewport meldet) und beim Einklappen ebenso zurück.
+   Wechsel zum Ergebnis und zurück: das Sheet gleitet auf die neue Höhe (mealSheet.js glideHeight setzt die Starthöhe inline, das Ziel nur auf dem Rückweg in die Inhaltshöhe – beim Anwachsen ist es die CSS-Höhe selbst; .is-gliding nur für
+   diese --dur-slow, danach gilt wieder die CSS-Höhe), unten verankert – die Oberkante wandert, der Fuß bleibt. Nur transition-property: Dauer und Kurve
+   bleiben die von .sheet (--dur-slow, --ease), die Ausfahrt behält ihre kürzere .sheet.out-Dauer; transform bleibt drin (eine laufende Einfahrt fährt zu Ende) ---------- */
+.meal-sheet.is-asking { height: auto; transition-property: transform, bottom, max-height; }
+.meal-sheet.is-gliding { transition-property: transform, height, bottom, max-height; }
+/* „ZUM BEISPIEL“ (unter „Zuletzt“, ohne eigene Mahlzeiten allein): EINE waagerechte Chip-Reihe .chips-scroll.meal-quick-chips (ui.chips scroll, app.css: in
+   Sheets bis an die Kante, weicher Auslauf 12/24 px) wie „Zuletzt“ im Essen-Screen – nie eine Chip-Liste untereinander. Bei 320 px zwei ganze Chips und der
+   Anfang des dritten (kurze Beispiele vorn, QUICK_EXAMPLES); Chips in voller Länge, ein Tipp füllt die Notiz (gewählt = türkis). Keine eigene Regel nötig */
+/* „ZULETZT“ (Overline-Gruppe): bis zu 4 eigene letzte Mahlzeiten als gruppierte Liste wie die Bestandteile, ein Tipp übernimmt die ganze Mahlzeit.
+   Name 15/600 bis 2 Zeilen (fast gleiche Namen bleiben unterscheidbar; lange Komposita mit Trennstrich, lang=de) über „Gestern · 3 Teile“ 13/400, rechts
+   „≈ 445 kcal“ in Tinte (das ≈ leicht wie die Einheit, wie an der Summe); Bild-Spalte (Foto bzw. Glyphe der Lebensmittelgruppe) nur, wenn eine der
+   Mahlzeiten ein Foto hat – sonst steht der Text bündig wie in den Bestandteil-Zeilen */
+.meal-recent { display: flex; flex-direction: column; border-radius: var(--radius-sm); background: var(--surface-2); overflow: hidden; --row-indent: 14px; }
+.meal-recent.has-thumbs { --row-indent: 66px; } /* Trennlinie ab der Textkante: 14 + 40 + 12 */
+.meal-recent-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; text-align: left; color: var(--ink); transition: background var(--dur-fast); }
+.meal-recent-row + .meal-recent-row::before { content: ""; position: absolute; top: 0; left: var(--row-indent, 14px); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }
+.meal-recent-row:active { background: var(--surface-3); }
+.meal-recent-row:focus-visible { outline-offset: -3px; } /* Fokusring innerhalb der runden Box */
+.meal-recent-thumb { width: 40px; height: 40px; flex: none; border-radius: var(--radius-xs); object-fit: cover; background: var(--surface-3); }
+/* ohne Foto: amountSheet.foodGlyph nach dem Inhalt (Glyphe der Lebensmittelgruppe 20 px in --muted-strong wie in der Essen-Liste, KI ohne Gruppe der Funken –
+   nie das Mikrofon, das direkt darüber der Aufnahmeknopf ist; Grund bleibt --surface-3 aus .meal-recent-thumb, weil die Liste selbst --surface-2 ist), als
+   letzte Stufe der Buchstabe in Tinte (.food-mono) bzw. das Besteck */
+.meal-recent-glyph { display: flex; align-items: center; justify-content: center; color: var(--muted-strong); }
+.meal-recent-glyph.food-mono { color: var(--ink); }
+.meal-recent-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.meal-recent-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; font-size: var(--fs-body); line-height: 1.25; font-weight: 600; }
+.meal-recent-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-caption); line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meal-recent-kcal { flex: none; font-size: var(--fs-body); line-height: 1.25; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } /* wie die kcal-Spalte der Bestandteile */
+.meal-recent-unit { font-size: var(--fs-caption); font-weight: 600; color: var(--muted); }
+.meal-recent-approx { color: var(--muted); } /* „≈“ (samt schmalem Leerzeichen) in der Farbe der Einheit: die Zahl führt */
+/* 320 px: neben Bild und kcal-Spalte blieben dem Namen ≈ 110 px – „Vollkornbrot mit Hüttenkäse und …“ und „Brot mit Hüttenkäse und …“ endeten gleich. Dort
+   bekommt der Name die ganze Textbreite (bis 2 Zeilen) und die kcal rücken rechts in die Unterzeile („Heute · 3 Teile … ≈ 445 kcal“, iOS-Untertitel-Zeile;
+   Unterkanten bündig, die Grundlinien liegen < 0,5 px auseinander). Bild mittig über beide Zeilen, Trennlinie unverändert ab der Textkante */
+@media (max-width: 340px) {
+  .meal-recent-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "meta kcal"; column-gap: 12px; row-gap: 2px; align-items: end; align-content: center; }
+  .meal-recent.has-thumbs .meal-recent-row { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic meta kcal"; }
+  .meal-recent-text { display: contents; } /* Name und Unterzeile werden selbst Rasterzellen (ein Span ohne eigene Rolle: VoiceOver liest weiter Name · Unterzeile · kcal) */
+  .meal-recent-thumb { grid-area: pic; align-self: center; }
+  .meal-recent-name { grid-area: name; }
+  .meal-recent-meta { grid-area: meta; }
+  .meal-recent-kcal { grid-area: kcal; }
+}
+
+/* ---------- Kopf: Foto 64 px + Notizbox 64 px (Mikrofon 52 px mit 6 px Rand, Text rechts, Textfeld-Fallback) ---------- */
+.meal-head-wrap { display: flex; flex-direction: column; gap: 2px; }
+.meal-head { display: flex; align-items: flex-start; gap: 12px; }
+.meal-photo { width: 64px; height: 64px; border-radius: var(--radius-sm); object-fit: cover; flex: none; background: var(--surface-2); }
+.meal-note { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 6px 14px 6px 6px; border-radius: var(--radius-sm); background: var(--surface-2); transition: box-shadow var(--dur); }
+.meal-note:focus-within, .meal-note.listening { box-shadow: 0 0 0 2px var(--cta); } /* Eingabe aktiv (Tippen oder Diktat) = Türkis-Ring um die ganze Box */
+.meal-note .mic-btn:not(.listening) { background: var(--surface-3); } /* hebt sich von der Box ab */
+/* Notiz = Zitat „…“ kursiv in Tinte (Spec §4.3.1, Vorschau: das Gesagte steht wie zitiert da), Platzhalter aufrecht in --muted; getippt wird aufrecht (s. .meal-note-input) */
+.meal-note-text { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; padding: 4px 0; text-align: left; font-size: var(--fs-body); line-height: 1.3; font-style: italic; color: var(--ink); }
+.meal-note-copy { min-width: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } /* max. 4 Zeilen, dann Ellipse */
+.meal-note-text.is-placeholder { font-style: normal; color: var(--muted); }
+.meal-note-text.is-placeholder .meal-note-copy { -webkit-line-clamp: 2; } /* Platzhalter neben dem Foto nie höher als die 64-px-Box (zwei Zeilen passen in 52 px) */
+.meal-sheet.is-asking .meal-note-text.is-placeholder .meal-note-copy { -webkit-line-clamp: 3; } /* Leerzustand (ohne Foto, volle Breite): der Erklärsatz ganz – bei 320 px dreizeilig; das Textfeld misst seinen Platzhalter ebenso (showNoteInput) */
+/* Eingabe: textarea rows 1, wächst mit (JS setzt die Höhe, field-sizing als Vorstufe) bis 4 Zeilen, dann scrollt sie – dieselbe Metrik wie die Anzeige
+   (15/1.3, 4 px Polster, mittig in der Box), aber AUFRECHT wie jedes iOS-Feld: getippter Text ist eigene Eingabe, kein Platzhalter und kein Zitat.
+   15 px: viewport maximum-scale=1 → kein Zoom beim Fokus */
+.meal-note .meal-note-input { flex: 1; align-self: center; min-width: 0; min-height: 0; max-height: calc(4 * 1.3em + 8px); padding: 4px 0; border-radius: 0; background: transparent; font-size: var(--fs-body); line-height: 1.3; font-style: normal; resize: none; overflow-y: auto; overflow-wrap: anywhere; field-sizing: content; }
+.meal-note .meal-note-input:focus { box-shadow: none; } /* Fokusring liegt auf der Box */
+.meal-note .mic-btn[hidden] + .meal-note-text, .meal-note .mic-btn[hidden] ~ .meal-note-input { padding-left: 8px; } /* ohne Mikrofon: Text 14 px vom Rand */
+.meal-reestimate { align-self: flex-end; } /* .btn-text.btn-sm (14 px Polster): Text bündig mit dem Text der Box */
+
+/* ---------- Name = der Inhaltstitel (Nutzertext, keine Versalien; 24/700 wie die Frage im Leerzustand und jeder Sheet-Titel – „Skyr natur“ im Mengen-Sheet
+   derselben Essen-Strecke; Tipp → Feld in derselben Größe). Der Stift steht 8 px hinter dem letzten Wort (inline, mit ihm verklammert) statt am rechten
+   Rand – auch bei zwei Zeilen; der Knopf ist nur so breit wie der Name ---------- */
+.meal-name-wrap { display: flex; flex-direction: column; }
+.meal-name { display: flex; align-items: center; align-self: flex-start; max-width: 100%; min-height: 44px; padding: 0; text-align: left; color: var(--ink); }
+.meal-name.title { font-size: var(--fs-sheet); line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; } /* schlägt .title (20/700): Größe und Schnitt des .sheet-title, klar über dem Kicker; die engere Zeilenhöhe trägt zweizeilige Namen */
+.meal-name-text { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; } /* KI-Namen ≤ 40, getippte ≤ 60 Zeichen: höchstens drei Zeilen, nie gekürzt */
+.meal-name-tail { white-space: nowrap; } /* letztes Wort + Stift brechen nie getrennt um */
+.meal-name .icon { margin-left: 8px; color: var(--muted); } /* wie der Stift am Maschinennamen (.dex-name) */
+.meal-name.is-placeholder .meal-name-text { color: var(--muted); } /* noch kein erkannter Name: „Mahlzeit“ gedämpft */
+/* Laden: zwei Balken in der Höhe eines zweizeiligen Namens (2 × 24 × 1,12 ≈ 54 px) – die meisten erkannten Namen brechen einmal um */
+.meal-name-sk { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 54px; }
+.meal-name-bar { display: block; width: 78%; height: 20px; border-radius: 10px; }
+.meal-name-bar.short { width: 46%; }
+.meal-name-wrap .meal-name-input { font-size: var(--fs-sheet); font-weight: 700; letter-spacing: -0.02em; }
+/* 320 px: der Inhaltstitel geht mit dem Sheet-Titel auf 20/700 (app.css .sheet-title ≤ 340 px) – EINE Titelstufe je Breite, die Frage im Leerzustand und der
+   Name danach bleiben gleich groß; der Platzhalter folgt der Höhe zweier 20-px-Zeilen (2 × 20 × 1,12 ≈ 45 px), damit beim Ergebnis nichts springt */
+@media (max-width: 340px) {
+  .meal-name.title, .meal-name-wrap .meal-name-input { font-size: var(--fs-title); }
+  .meal-name-sk { min-height: 45px; gap: 6px; }
+  .meal-name-bar { height: 16px; border-radius: 8px; }
+}
+
+/* ---------- Hinweis ohne KI ---------- */
+.meal-hint .text-link { min-height: 44px; padding: 0; text-align: left; }
+
+/* ---------- Rückfrage: Frage 15/600 + Antwort-Chips in einer Box. Die Antworten (KI: 2–4 × höchstens 24 Zeichen) brechen um statt seitlich zu rollen – alle
+   sichtbar, nie breiter als die Box; „Egal“ (überspringt ohne Nachschätzung) ist die leisere dritte Antwort: gleicher Umriss, Text --muted-strong.
+   Türkis tragen nur die Auswahl und der Primärknopf im Fuß ---------- */
+.meal-question { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.meal-question-text { font-size: var(--fs-body); line-height: 1.35; font-weight: 600; color: var(--ink); text-wrap: balance; }
+.meal-question-chips > .chip { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.meal-question-chips > .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip.meal-question-skip { color: var(--muted-strong); }
+
+/* ---------- Fehlerbox (nichts rot: Text in --muted-strong + Wiederholen) ---------- */
+.meal-error { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.meal-error > .caption { font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; } /* die Meldung ist hier der Inhalt, keine Fußnote */
+.meal-error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.meal-error .btn-secondary, .meal-form .btn-secondary { background: var(--surface-3); } /* Knopf auf der Box: nicht Grau auf Grau */
+
+/* ---------- Bestandteile: gruppierte Liste – Name · Stepper „− 90 g +“ · „220 kcal“; Wisch nach links enthüllt „Löschen“ ---------- */
+.meal-items { display: flex; flex-direction: column; border-radius: var(--radius-sm); background: var(--surface-2); overflow: hidden; isolation: isolate; --row-indent: 14px; } /* eigener Stapelkontext: z-index der Zeilen bleibt lokal, Safari clippt verschobene Zeilen sauber an den runden Ecken */
+.meal-items:empty { display: none; } /* keine leere Box (ohne KI, Fehler, alles gelöscht) */
+.meal-item { position: relative; overflow: hidden; }
+.meal-item + .meal-item::before { content: ""; position: absolute; z-index: 2; top: 0; left: var(--row-indent, 14px); right: 0; height: 1px; background: var(--hairline); pointer-events: none; transition: opacity var(--dur); } /* Trennlinie ab dem Text eingerückt (iOS-Liste) */
+.meal-item-changed::before, .meal-item-changed + .meal-item::before { opacity: 0; } /* getönte Zeile ohne Linien darüber/darunter */
+/* Zeile DECKEND (--surface-2 wie die Box): der „Löschen“-Knopf dahinter scheint nie durch */
+.meal-item-inner { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; min-height: 56px; padding: 4px 14px; background-color: var(--surface-2); transition: transform var(--dur) var(--ease), background-color var(--dur-slow) var(--ease); touch-action: pan-y; }
+/* Nach einer Nachschätzung 1,5 s türkis getönt (JS entfernt .meal-item-changed) – Tönung ÜBER der deckenden Fläche, mit color-mix weich ein-/ausgeblendet */
+.meal-item-changed .meal-item-inner { background: linear-gradient(var(--cta-soft), var(--cta-soft)) var(--surface-2); }
+@supports (background-color: color-mix(in srgb, currentColor 16%, transparent)) {
+  .meal-item-changed .meal-item-inner { background: color-mix(in srgb, var(--cta) 16%, var(--surface-2)); }
+}
+.meal-item-text { min-width: 0; display: flex; flex-direction: column; }
+.meal-item-name { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0; text-align: left; font-size: var(--fs-body); line-height: 1.25; font-weight: 600; color: var(--ink); }
+.meal-item-name-text { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; } /* lange Namen zweizeilig statt abgeschnitten; Komposita („Hähnchenbrustfilet“) mit Trennstrich (lang=de) statt mitten im Wort */
+.meal-item .meal-item-input { min-height: var(--h-ctl); padding: 0 10px; border-radius: var(--radius-xs); background: var(--surface-3); font-size: var(--fs-body); font-weight: 600; }
+/* Gramm-Stepper kompakt: Knöpfe 36 × 44 (Kreis 30 px auf --surface-3), Wert 15/600 mit „g“ 13/600 als Suffix in derselben Zeile – genau so laut wie die
+   kcal-Spalte und nie lauter als der Name, der die Zeile führt (iOS-Liste: Titel links, Werte rechts gleich groß); Name, Wert und kcal teilen die Grundlinie */
+.meal-item .stepper { gap: 0; flex: none; justify-content: center; }
+.meal-item .stepper-btn { width: 36px; height: 44px; }
+.meal-item .stepper-btn::before { width: 30px; height: 30px; background: var(--surface-3); transition: background var(--dur-fast), transform var(--dur-fast) var(--ease); }
+.meal-item .stepper-btn:active:not(:disabled)::before { background: var(--hairline-strong); transform: scale(0.9); }
+.meal-item .stepper-btn > .icon { width: 16px; height: 16px; } /* Strichstärke bleibt die der Aktions-Glyphen (ui.icon) */
+.meal-item .stepper-mid { flex: none; flex-direction: row; align-items: baseline; justify-content: center; min-width: 60px; } /* gleiche Breite in jeder Zeile → Stepper stehen untereinander */
+.meal-item .stepper-value { position: relative; padding: 4px 3px; font-size: var(--fs-body); line-height: 1.2; font-weight: 600; letter-spacing: 0; }
+.meal-item .stepper-value::after { content: ""; position: absolute; inset: -9px -12px -9px -4px; } /* Tipp → Numpad: 18 + 8 + 2 × 9 = 44 px hoch, auch auf dem „g“ (reicht nie bis zum Plus-Kreis) */
+.meal-item .stepper-value:active { background: var(--surface-3); }
+.meal-item .stepper-unit { margin: 0 3px 0 0; font-size: var(--fs-caption); line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); } /* „90 g“ statt „90 / G“ */
+.meal-item-kcal { min-width: 60px; text-align: right; font-size: var(--fs-body); font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; } /* Ergebnis der Zeile: Zahl in Tinte */
+.meal-item-kcal-unit { font-size: var(--fs-caption); font-weight: 600; color: var(--muted); }
+/* „Löschen“ liegt hinter der Zeile und wird nur während/nach einer Wischgeste sichtbar (opacity statt visibility: VoiceOver erreicht ihn weiter);
+   beim Zurückgleiten bleibt er --dur lang stehen. Tinte, nie rot; bündig wie in iOS-Listen (die Box rundet die Ecken). */
+.meal-item-delete { position: absolute; top: 0; bottom: 0; right: 0; width: 88px; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--on-ink); font-size: var(--fs-body); font-weight: 700; opacity: 0; transition: opacity 0s linear var(--dur); }
+.meal-item.swiping .meal-item-delete, .meal-item-delete:focus-visible { opacity: 1; transition: none; }
+.meal-item-delete:focus-visible { z-index: 2; outline-offset: -3px; } /* Tastatur-Fokus zeigt den Knopf über der Zeile */
+
+/* Lade-Zustand: 3 Platzhalter-Zeilen im Raster der fertigen Zeile an Ort und Stelle in der Box – Name · Stepper (Kreise 30 px an den Stellen der
+   Knöpfe, dazwischen der Wert) · kcal rechtsbündig: das Ergebnis tauscht nur Inhalte. Balken --surface-3, Lauflicht --hairline-strong (Grau auf Grau wäre unsichtbar) */
+.meal-sk-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px 60px; align-items: center; gap: 6px; min-height: 56px; padding: 4px 14px; } /* 132 = 36 + 60 + 36 (Stepper), 60 = kcal-Spalte */
+.meal-sk-row + .meal-sk-row::before { content: ""; position: absolute; top: 0; left: var(--row-indent, 14px); right: 0; height: 1px; background: var(--hairline); } /* gleiche Trennlinien wie die fertige Liste → nahtloser Wechsel */
+.meal-sk { display: block; height: 14px; border-radius: 7px; background-image: linear-gradient(90deg, var(--surface-3) 25%, var(--hairline-strong) 50%, var(--surface-3) 75%); }
+.meal-sk-name { width: 72%; }
+.meal-sk-name.short { width: 48%; }
+.meal-sk-step { display: flex; align-items: center; justify-content: space-between; padding: 0 3px; }
+.meal-sk-dot { width: 30px; height: 30px; border-radius: 15px; }
+.meal-sk-val { width: 34px; }
+.meal-sk-kcal { justify-self: end; width: 52px; }
+@media (max-width: 360px) { /* schmal: Stepper in die zweite Zeile – Platzhalter ebenso (44 + 44 px, Kreis bündig mit der Textkante) */
+  .meal-item-inner { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name kcal" "stepper stepper"; row-gap: 0; padding-bottom: 6px; }
+  .meal-item-text { grid-area: name; }
+  .meal-item-kcal { grid-area: kcal; }
+  .meal-item .stepper { grid-area: stepper; justify-content: flex-start; margin-left: -3px; }
+  .meal-sk-row { grid-template-columns: minmax(0, 1fr) 60px; grid-template-rows: 44px 44px; grid-template-areas: "name kcal" "step step"; row-gap: 0; padding-bottom: 6px; }
+  .meal-sk-name { grid-area: name; }
+  .meal-sk-kcal { grid-area: kcal; }
+  .meal-sk-step { grid-area: step; width: 132px; margin-left: -3px; }
+}
+
+/* ---------- „+ Bestandteil“: Textknopf rechts, 4 px unter der Liste (.stack-xs.meal-list statt negativem Rand) · leere Liste: gestrichelter Platzhalter ·
+   Inline-Feld „Was fehlt?“ · Mini-Formular ohne KI ---------- */
+.meal-add-wrap { display: flex; flex-direction: column; }
+.meal-add-wrap:empty { display: none; } /* 12 Bestandteile: keine Leerzeile */
+.meal-add-btn { align-self: flex-end; } /* 14 px Polster = Text bündig mit der kcal-Spalte */
+/* Laden: sichtbarer Balken an der Stelle von „+ Bestandteil“ (Höhe --h-ctl wie .btn-sm, rechtsbündig mit der kcal-Spalte) statt einer unsichtbaren Lücke */
+.meal-add-sk { display: flex; align-items: center; justify-content: flex-end; height: var(--h-ctl); padding: 0 14px; }
+.meal-add-sk > .meal-sk { width: 104px; }
+.meal-items:not(:empty) + .meal-add-wrap > .meal-add, .meal-items:not(:empty) + .meal-add-wrap > .meal-form { margin-top: 12px; } /* Feld/Formular unter der Liste: 4 + 12 = 16 px wie die Sheet-Lücke (--sheet-gap) */
+.btn.meal-add-first { min-height: 56px; border-radius: var(--radius-sm); box-shadow: none; border: 1.5px dashed var(--hairline-strong); color: var(--cta-text); font-size: var(--fs-body); font-weight: 600; } /* Platzhalter an der Stelle der Liste */
+.btn.meal-add-first > .icon { width: 18px; height: 18px; }
+.meal-add { display: flex; align-items: center; gap: 8px; }
+.meal-add .meal-add-input { flex: 1; min-width: 0; }
+.meal-form { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.meal-form input.field { background: var(--surface-3); }
+.meal-form-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } /* Gramm · kcal je halbe Breite, darunter Protein · KH · Fett – keine leere Zelle */
+.meal-form-val { grid-column: span 2; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 56px; padding: 9px 12px; border-radius: var(--radius-xs); background: var(--surface-3); color: var(--ink); text-align: left; transition: transform var(--dur-fast) var(--ease); }
+.meal-form-val:nth-child(-n+2) { grid-column: span 3; }
+.meal-form-val:active { transform: scale(0.97); }
+.meal-form-num { font-size: var(--fs-row); font-weight: 700; white-space: nowrap; }
+.meal-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Portion: Overline-Gruppe „PORTION“ (ui.overline → .overline-group, Label 8 px über dem Inhalt) wie „MAHLZEIT“ und die Gruppen im Satz-Sheet –
+   EINE Label-Stelle im ganzen Sheet. Das Segment ½ | 1 | 1½ | 2 läuft über die volle Breite und beginnt an der Inhaltskante wie jedes Steuerelement;
+   beim Laden steht dieselbe Gruppe schon an ihrem Platz (gesperrt, halbe Deckung) ---------- */
+.meal-portion-seg .segment { font-variant-numeric: tabular-nums; }
+.meal-portion.is-loading .meal-portion-seg { opacity: 0.5; } /* Laden: schon an seinem Platz, gesperrt */
+.meal-portion.is-loading .segment:disabled { opacity: 1; } /* die halbe Deckung trägt die Spur, nicht jedes Segment noch einmal */
+
+/* ---------- Summe allein (number-lg + leichte Einheit wie die Essen-Hero) · Nährwert-Leiste · Konfidenz im 8-px-Takt (.stack.meal-sum); Spinner während
+   einer Nachschätzung. KI-Schätzung: „≈ 445 kcal“ – das ≈ (format.APPROX samt schmalem geschütztem Leerzeichen, das mit ihm schrumpft) ist Beiwerk wie die
+   Einheit rechts: 20 statt 34 px (≈ 0,6 der Zahl), 700 in --muted-strong (= .stat-unit), mittig zur Ziffernhöhe statt auf der Grundlinie – so rahmt es die
+   Zahl wie ein Vorzeichen, statt sich als ihre erste Ziffer zu lesen (Referenz 1 „2350 kcal“: Beiwerk klein und leicht) ---------- */
+.meal-total { display: flex; align-items: baseline; min-width: 0; padding-top: 2px; }
+.meal-total-approx { align-self: center; font-size: var(--fs-title); line-height: 1; font-weight: 700; letter-spacing: 0; color: var(--muted-strong); white-space: nowrap; }
+.meal-total-kcal { color: var(--ink); }
+.meal-total-kcal.shimmer { display: inline-block; min-width: 76px; border-radius: var(--radius-xs); } /* Laden: Balken statt „…“ (Text bleibt für Screenreader) */
+.meal-total-spinner { align-self: center; margin-left: 10px; }
+/* Nachschätzung unterwegs (.is-refining, JS): Summe und Leiste gedämpft – gleich zählen sie auf die neuen Werte; der Primärknopf zeigt solange „· …“ */
+.meal-total-approx, .meal-total-kcal, .meal-macro-num { transition: opacity var(--dur) var(--ease); }
+.meal-sum.is-refining .meal-total-approx, .meal-sum.is-refining .meal-total-kcal, .meal-sum.is-refining .meal-macro-num { opacity: 0.5; }
+/* Nährwert-Leiste wie im Mengen-Sheet (.food-live): je Zelle Zahl 20/900 + Einheit 13/600, darunter .label – „26 g PROTEIN“ statt „26 G P“ */
+.meal-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px 4px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.meal-macro { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0 4px; text-align: center; }
+.meal-macro + .meal-macro { box-shadow: inset 1px 0 0 var(--hairline); }
+.meal-macro-num { max-width: 100%; font-size: var(--fs-title); line-height: 1.1; font-weight: 900; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.meal-macro-unit { font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0; color: var(--muted); } /* das Leerzeichen steht IN der Einheit (13 px ≈ 3 px Abstand) */
+/* Laden: Balken an der Stelle der Zahl (Beschriftung steht schon) – Lauflicht wie die Zeilen, Grau auf Grau wäre unsichtbar */
+.meal-macro-num.shimmer { min-width: 44px; border-radius: 6px; background-image: linear-gradient(90deg, var(--surface-3) 25%, var(--hairline-strong) 50%, var(--surface-3) 75%); }
+@media (max-width: 360px) { .meal-macro-num { font-size: var(--fs-row); } }
+
+/* ---------- Mahlzeit: Overline-Gruppe „MAHLZEIT“ (8 px über den Chips, --sheet-gap zum Block davor); alle vier bündig in EINER Zeile wie im
+   Mengen-Sheet (Lücke 6, Polster 10, Rest gleich verteilt) – kein Überlauf, keine Randmaske ---------- */
+.meal-meal .chips { gap: 6px; -webkit-mask-image: none; mask-image: none; }
+.meal-meal .chip { flex: 1 0 auto; justify-content: center; padding: 0 10px; }
+@media (max-width: 360px) { .meal-meal .chip { padding: 0 6px; } }
+
+/* ---------- Fuß: der Primärknopf trägt Ziel und Ergebnis („Zu Snacks hinzufügen · 445 kcal“ – die Mahlzeit-Chips liegen meist unter dem Falz; im Bearbeiten
+   „Speichern · 445 kcal“ wie im Mengen-Sheet; während einer Nachschätzung „· …“, ein Tipp wartet dann mit Spinner). Bis 360 px die Kurzform wie
+   amountSheet.setCtaLabel (food.css .food-cta-*): „Hinzufügen · 445 kcal“ – die kcal bleiben bei jeder Breite, das Verb kürzt notfalls mit Ellipse ---------- */
+.meal-foot { display: flex; flex-direction: column; gap: 4px; }
+.meal-save-text { display: flex; min-width: 0; white-space: nowrap; }
+.meal-save-verb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.meal-save-kcal { flex: none; white-space: pre; }
+.meal-verb-short { display: none; }
+@media (max-width: 360px) { .meal-verb-long { display: none; } .meal-verb-short { display: inline; } }
+.meal-foot-hint { text-align: center; }
+.meal-foot-text { align-self: center; } /* „Selbst eintragen“ (Türkis) bzw. „Löschen“ (.btn-destructive, Tinte mit Papierkorb) */

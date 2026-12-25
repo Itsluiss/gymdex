@@ -3,7 +3,7 @@
 
 import * as store from './store.js';
 import { machineStats, inferType, unlockedBadgeIds, badges } from './stats.js';
-import { nameNorm } from './constants.js';
+import { nameNorm, typeLabel } from './constants.js';
 import { round1, clamp } from './format.js';
 import { LIMITS } from './constants.js';
 
@@ -54,6 +54,21 @@ export function setDayType(date, typeId) {
     store.remove('workoutDays', date);
   }
   return prevCopy;
+}
+/**
+ * Tagesart setzen UND die EINE Bestätigung dazu (Heute: Tagesart-Chips, Tag-Sheet: Chips) – markDayType(date, id) → { eyebrow, text, prevCopy }:
+ * Art ('push' …) → „Tag markiert“ + Art · 'auto' | 'none' | null → Markierung weg: mit Sätzen erkennt der Tag sich selbst („Automatisch erkannt“ + Art,
+ * ohne erkennbare Art nur „Automatisch erkannt“), ohne Sätze „Nicht trainiert“ (diese beiden ohne Eyebrow, eyebrow: null). prevCopy → restoreDay(date, prevCopy)
+ * für „Rückgängig“. Anzeige: toast({ eyebrow, text, actionLabel: 'Rückgängig', … }) – in der Pausen-Pille Titel = Eyebrow, Unterzeile = Art.
+ */
+export function markDayType(date, id) {
+  const manual = id && id !== 'auto' && id !== 'none' ? id : null;
+  const prevCopy = setDayType(date, manual);
+  if (manual) return { eyebrow: 'Tag markiert', text: typeLabel(manual) || 'Training', prevCopy };
+  if (!store.setsOn(date).length) return { eyebrow: null, text: 'Nicht trainiert', prevCopy };
+  const t = (store.dayOf(date) || {}).type;
+  const label = t ? typeLabel(t) : '';
+  return label ? { eyebrow: 'Automatisch erkannt', text: label, prevCopy } : { eyebrow: null, text: 'Automatisch erkannt', prevCopy };
 }
 export function restoreDay(date, prevCopy) {
   if (prevCopy) store.put('workoutDays', prevCopy); else store.remove('workoutDays', date);
@@ -149,4 +164,19 @@ export function mergeMachines(fromId, intoId) {
   const dates = new Set(store.setsFor(fromId).map((s) => s.date));
   store.mergeMachines(fromId, intoId);
   for (const d of dates) syncDayType(d);
+}
+
+// ---------- Pausen-Timer (reine Helfer, restTimer.js hält den Zustand in localStorage['gymdex.rest']) ----------
+const REST_RESTORE_MS = 10 * 60 * 1000;   // nach Ablauf bleibt die Pille höchstens 10 min wiederherstellbar
+/** Restzeit in ms (≥ 0) aus saved = {machineId, setId, weight, reps, startTs, endTs}; null/ungültig → 0 */
+export function restRemaining(saved, now = Date.now()) {
+  const end = Number(saved && saved.endTs);
+  return Number.isFinite(end) ? Math.max(0, end - now) : 0;
+}
+/** Nach Neustart wiederherstellen? now < endTs + 10 min ∧ Satz existiert noch ∧ Maschine existiert */
+export function restRestorable(saved, now = Date.now()) {
+  if (!saved) return false;
+  const end = Number(saved.endTs);
+  if (!Number.isFinite(end) || now >= end + REST_RESTORE_MS) return false;
+  return !!(saved.setId && store.get('sets', saved.setId) && saved.machineId && store.machine(saved.machineId));
 }

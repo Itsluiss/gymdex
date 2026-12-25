@@ -1,42 +1,135 @@
-/* GymDex – Design-System. Tokens (SPEC §0.7), Bausteine (ui.js), Tab-Leiste, Sheets, Charts.
-   Grün (--accent) NUR für: trainiert/erledigt, Ziel erreicht, PR/Rekord, Level-Fortschritt, Erfolgs-Morph, Heute-Punkt.
-   Primärknöpfe, aktive Tabs und gewählte Chips sind Tinte (--ink). Nichts ist rot. */
+/* GymDex – Design-System (Redesign-Spec §1/§2/§5). Tokens, Typo-Skala, Bausteine (ui.js), Tab-Pille, Sheets, Charts.
+   Zwei Farben mit fester Bedeutung: Limette (--accent) NUR für trainiert/erledigt, Ziel erreicht, PR/Rekord, Level, Erfolgs-Morph;
+   Türkis (--cta) NUR für Aktion/Fokus/Fortschritt (Primärknopf, aktiver Tab, gewählter Chip, Scan-Kreis, Glow, laufende Balken/Ringe).
+   Limette erscheint in genau drei Formen: als VOLLE Fläche mit --on-accent (Tag, Pille, Chip, Balken, Säule), als Tinte (--accent-text) oder als Strich
+   (--accent-line = inset 1,5 px). --accent-soft ist nur noch weicher Glow-Schatten UM eine volle Limette-Fläche – nie Füllung, nie harter Ring: Gelbgrün mit
+   16–28 % Deckung über Fast-Schwarz wird Khaki/Oliv. Türkis-Tönungen (--cta-soft) dürfen Fläche sein, sie werden dunkles Petrol.
+   Hero-Kacheln (--tile) sind das Negativ des Hintergrunds. Nichts ist rot. Dunkel ist die Hauptvariante, Hell bleibt vollwertig. */
 
+/* ---------- Tokens: Hell ---------- */
 :root {
-  --bg: #f5f5f7;
+  --bg: #ededf1;                  /* Hell etwas tiefer als Weiß, damit Karten und Kacheln (Weiß) als Flächen lesbar sind */
   --surface: #ffffff;
-  --surface-2: #f0f0f3;
-  --ink: #111111;
+  --surface-on-bg: #ffffff;       /* Fläche direkt auf dem Grund (Stat-Kacheln/Tags ohne Karte, Kopf-Knöpfe): Hell Weiß, Dunkel = Karte */
+  --surface-2: #e6e6ec;
+  --surface-3: #d9d9e0;
+  --ink: #0b0b0c;
   --on-ink: #ffffff;
-  --muted: #6b7280;
-  --muted-strong: #4b5563;
+  --muted: #6b6b75;
+  --muted-strong: #3a3a42;
   --hairline: rgba(0, 0, 0, 0.08);
-  --hairline-strong: rgba(0, 0, 0, 0.16);
-  --accent: #16a34a;
-  --accent-soft: rgba(22, 163, 74, 0.14);
-  --on-accent: #ffffff;
-  --shade: rgba(0, 0, 0, 0.45);
-  --radius: 16px;
-  --radius-sm: 12px;
-  --tabbar-h: 64px;
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  --hairline-strong: rgba(0, 0, 0, 0.2);
+
+  --accent: #c6ee4a;              /* Limette: erledigt / erreicht / Rekord / Level */
+  --on-accent: #1d2605;
+  --accent-text: #478000;         /* Limette als Text (Hell braucht dunklere Stufe) */
+  --accent-soft: rgba(198, 238, 74, 0.28);   /* NUR Glow-Schatten um eine volle Limette-Fläche (s. Kopf) – nie Füllung, nie Ring */
+  --accent-line: inset 0 0 0 1.5px var(--accent-text);   /* „markiert/erreicht“ als Strich (box-shadow) statt einer Tönung; Flächen mit eigener Limette-Stufe setzen es neu (s. Card) */
+
+  --cta: #2fd4cb;                 /* Türkis: Aktion / Fokus / Fortschritt */
+  --on-cta: #052623;
+  --cta-text: #0e7f79;            /* Türkis als Text */
+  --cta-soft: rgba(47, 212, 203, 0.18);
+
+  --tile: #0b0b0c;                /* Hero-Kachel = Negativ des Hintergrunds */
+  --on-tile: #ffffff;
+  --on-tile-muted: rgba(255, 255, 255, 0.62);
+  --tile-track: rgba(255, 255, 255, 0.16);
+  --tile-hairline-strong: rgba(255, 255, 255, 0.3);   /* Umrisse (Ghost-Knopf, Chips) auf der Negativ-Kachel: sichtbar, nicht nur Track */
+  --cta-on-tile: #35e0d8;         /* Türkis-Text auf der Kachel */
+  --accent-on-tile: #d2f05a;      /* Limette-Text auf der Kachel (Zusatz-Token) */
+  --segment-on: #ffffff;          /* gewähltes Segment (iOS: helle Fläche auf grauer Spur) */
+  --tile-segment-on: rgba(255, 255, 255, 0.34);       /* gewähltes Segment auf der Negativ-Kachel */
+  --fill-disabled: rgba(120, 120, 128, 0.2);          /* gesperrter Füllknopf: neutrale Fläche auf jedem Grund (Seite, Karte, Sheet) */
+  --shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.06);
+
+  --grad-cta: linear-gradient(135deg, #4fe0cf 0%, #27a596 100%);
+  --grad-accent: linear-gradient(135deg, #e3f77a 0%, #a9d64c 100%);
+  --glow: rgba(47, 212, 203, 0.28);
+  --glow-accent: rgba(198, 238, 74, 0.30);
+  --shade: rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.18);
+  --shadow-toast: var(--shadow-float);   /* Toast = oberste Ebene: hell wie --shadow-float, dunkel tiefer (hebt ihn auch von einer weißen Hero-Kachel ab) */
+  --toast-alt: var(--surface);           /* Toast über einer Negativ-Kachel (.toast.on-hero): Gegen-Fläche der Seite – hell Weiß über Schwarz, dunkel --surface-3 */
+  --shadow-cta: 0 8px 24px rgba(47, 212, 203, 0.35);
+
+  --radius-lg: 28px;              /* Hero-Karte, Sheet, Tab-Pille, Verlaufs-Karte */
+  --radius: 24px;                 /* Karte, Dialog, Leerzustand */
+  --radius-sm: 16px;              /* Kachel, Foto, Feld, Zeile, Notizbox */
+  --radius-xs: 12px;              /* Tageskästchen, Segment, Numpad-Taste, Thumb 44 */
+  --radius-pill: 999px;
+
+  /* Typo-Skala: EINE feste Reihe – Views und Kern setzen Schriftgrößen nur über diese Tokens; schmale Telefone ändern nur Tokens (s. Typo-Skala).
+     Gewichte genau vier: 400 Text · 600 Zeilen/Links/Chips · 700 Labels/Titel · 900 Zahlen/Display */
+  --fs-label: 11px;               /* Versal-Label, Kachel-Unterzeile, Tag, Chart-Beschriftung */
+  --fs-caption: 13px;             /* Caption, Eyebrow, Chip-Zusatz („· 3“, „390 g“) */
+  --fs-body: 15px;                /* Sekundärtext, Chips, Segmente, Toast, Zeilen-Meta */
+  --fs-row: 17px;                 /* Zeilentitel, Knöpfe, Fließtext, Felder */
+  --fs-title: 20px;               /* Karten-/Mahlzeit-/Dialog-Titel */
+  --fs-sheet: 24px;               /* Sheet-Titel, kleine Zahl (.number-md, kleiner Stepper) */
+  --fs-num-sm: 28px;              /* Kachelzahl dreispaltig; ≤ 340 px = --fs-num */
+  --fs-num-lg: 34px;              /* Zahl in Karten/Sheets, mittlerer Stepper, Ziffernblock, .number-lg */
+  --fs-num: 40px;                 /* Kachelzahl, großer Stepper (≤ 360 px 30, ≤ 340 px 28) */
+  --fs-display: 52px;             /* Display-Titel (≤ 360 px 44, ≤ 340 px 40) */
+  --fs-num-xl: 60px;              /* Hero-Zahl */
+  --fs-value: 52px;               /* Zahl der Wert-Kacheln (Satz-Sheet, „Satz ändern“) – die Zahl ist das Bild des Sheets (≤ 360 px 40, auch bei 320 px) */
+  --fs-value-xl: var(--fs-num-xl); /* großer Stepper .stepper-xl (Gewicht eintragen, Menge) = Hero-Zahl 60 (≤ 360 px = Display 44/40) */
+  /* Höhen: EINE Tag-, Chip- und Bedienhöhe in der ganzen App (View-CSS setzt keine eigenen Höhen dafür) */
+  --h-tag: 22px;                  /* .tag, .pill, Ziel-Pille */
+  --h-chip: 34px;                 /* .chip (Trefferfläche per ::after 44 px) */
+  --h-ctl: 40px;                  /* .btn-sm, .segmented (3 + 34 + 3), „+ Satz“/„Rückgängig“ in der Pausen-Pille */
+
+  --tabbar-h: 68px;               /* Kompakt-Modus (≤ 340 px breit oder ≤ 700 px hoch, s. Stapel): 60 */
+  --tabbar-gap: 14px;             /* Abstand Tab-Pille zum unteren Rand (über safe-b); kompakt 10 */
+  --tabbar-inset: 20px;           /* Abstand Tab-Pille links/rechts */
+  --float-gap: 20px;              /* Abstand der ersten schwebenden Ebene (Toast, Pausen-Pille, .float-cta) zur Oberkante der Tab-Pille; Scan-Kreis ragt 8 px darüber (kompakt 12 / 4 px) */
+  --float-step: 12px;             /* Abstand zwischen zwei schwebenden Ebenen (Toast über Pille bzw. .float-cta, Toast über der Scanner-Leiste) */
+  /* Pausen-Pille: Maße als Tokens – Stapel, Boden-Verlauf, Seiten-Fuß und Toast-Abstand rechnen damit; der Kompakt-Modus (s. Stapel) ändert nur diese Werte */
+  --rest-pill-h: 56px;            /* Höhe der Pille (kompakt 48) */
+  --rest-ctl-h: var(--h-ctl);     /* „+ Satz“ in der Pille (kompakt 36; Trefferfläche bleibt 44) */
+  --rest-close: 36px;             /* × der Pille (kompakt 32; Trefferfläche 44) */
+  --rest-time: var(--fs-title);   /* Restzeit „1:12“ (kompakt 17) */
+  --page-pad: 20px;
+  --inset: 16px;                  /* Innenabstand JEDER Fläche (.card, .card.tight, .card.hero, .stat-tile): eine Textkante bei Seitenrand + 16 px */
+  --sheet-gap: 16px;              /* EIN Innentakt in Sheets: Lücke zwischen den Blöcken von .sheet-body = Abstand einer Overline-Gruppe zum Block davor */
   --safe-t: env(safe-area-inset-top, 0px);
-  --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --float-base: calc(var(--tabbar-h) + var(--tabbar-gap) + var(--safe-b));   /* Boden des schwebenden Stapels = Oberkante der Tab-Pille (Detailseite ohne Tab-Leiste: s. Stapel) */
+  --scrim-fade: calc(var(--tabbar-h) / 2);   /* Auslauf des Boden-Verlaufs HINTER der Tab-Pille = ihre obere Hälfte (34, kompakt 30); darüber nur 16 px bis 0 (s. Layout „Scroll-Kante“) */
+  --content-pad-b: calc(var(--float-base) + 16px);   /* Seiten-Fuß: der letzte Block endet 16 px über der Oberkante der Tab-Pille, ganz über dem Verlauf */
+
+  --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;              /* Druckzustände */
+  --dur: 200ms;                   /* Chip-/Tab-/Fade-Wechsel */
+  --dur-slow: 320ms;              /* Sheet-Einfahrt, Ring-/Balken-Füllung */
   color-scheme: light;
 }
+/* ---------- Tokens: Dunkel (Hauptvariante; identisch in beiden Selektoren; Radien, Layout, Font, Dauer wie Hell) ---------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --ink: #f5f5f7; --on-ink: #111111;
-    --muted: #9ca3af; --muted-strong: #c4c9d1; --hairline: rgba(255, 255, 255, 0.10); --hairline-strong: rgba(255, 255, 255, 0.2);
-    --accent: #4ade80; --accent-soft: rgba(74, 222, 128, 0.16); --on-accent: #052e16; --shade: rgba(0, 0, 0, 0.6);
+    --bg: #0a0a0b; --surface: #161618; --surface-on-bg: #161618; --surface-2: #202024; --surface-3: #2a2a2f; --ink: #ffffff; --on-ink: #0b0b0c;
+    --muted: #8e8e95; --muted-strong: #c4c4cb; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.16);
+    --accent: #d2f05a; --on-accent: #1d2605; --accent-text: #d2f05a; --accent-soft: rgba(210, 240, 90, 0.16);   /* soft = nur Glow (s. Kopf); --accent-line folgt --accent-text von selbst */
+    --cta: #35e0d8; --on-cta: #052623; --cta-text: #35e0d8; --cta-soft: rgba(53, 224, 216, 0.16);
+    --tile: #ffffff; --on-tile: #0b0b0c; --on-tile-muted: rgba(11, 11, 12, 0.62); --tile-track: rgba(11, 11, 12, 0.10); --tile-hairline-strong: rgba(11, 11, 12, 0.22); --cta-on-tile: #0e7f79; --accent-on-tile: #478000;
+    --grad-cta: linear-gradient(135deg, #4fe0cf 0%, #27a596 100%); --grad-accent: linear-gradient(135deg, #e3f77a 0%, #a9d64c 100%);
+    --glow: rgba(53, 224, 216, 0.5); --glow-accent: rgba(210, 240, 90, 0.35); --shade: rgba(0, 0, 0, 0.6);
+    --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.55); --shadow-cta: 0 8px 24px rgba(53, 224, 216, 0.35); --shadow-toast: 0 18px 40px rgba(0, 0, 0, 0.55); --toast-alt: var(--surface-3);
+    --segment-on: #4a4a52; --tile-segment-on: #ffffff; --fill-disabled: rgba(120, 120, 128, 0.32); --shadow-segment: 0 1px 4px rgba(0, 0, 0, 0.3);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --ink: #f5f5f7; --on-ink: #111111;
-  --muted: #9ca3af; --muted-strong: #c4c9d1; --hairline: rgba(255, 255, 255, 0.10); --hairline-strong: rgba(255, 255, 255, 0.2);
-  --accent: #4ade80; --accent-soft: rgba(74, 222, 128, 0.16); --on-accent: #052e16; --shade: rgba(0, 0, 0, 0.6);
+  --bg: #0a0a0b; --surface: #161618; --surface-on-bg: #161618; --surface-2: #202024; --surface-3: #2a2a2f; --ink: #ffffff; --on-ink: #0b0b0c;
+  --muted: #8e8e95; --muted-strong: #c4c4cb; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.16);
+  --accent: #d2f05a; --on-accent: #1d2605; --accent-text: #d2f05a; --accent-soft: rgba(210, 240, 90, 0.16);   /* soft = nur Glow (s. Kopf); --accent-line folgt --accent-text von selbst */
+  --cta: #35e0d8; --on-cta: #052623; --cta-text: #35e0d8; --cta-soft: rgba(53, 224, 216, 0.16);
+  --tile: #ffffff; --on-tile: #0b0b0c; --on-tile-muted: rgba(11, 11, 12, 0.62); --tile-track: rgba(11, 11, 12, 0.10); --tile-hairline-strong: rgba(11, 11, 12, 0.22); --cta-on-tile: #0e7f79; --accent-on-tile: #478000;
+  --grad-cta: linear-gradient(135deg, #4fe0cf 0%, #27a596 100%); --grad-accent: linear-gradient(135deg, #e3f77a 0%, #a9d64c 100%);
+  --glow: rgba(53, 224, 216, 0.5); --glow-accent: rgba(210, 240, 90, 0.35); --shade: rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.55); --shadow-cta: 0 8px 24px rgba(53, 224, 216, 0.35); --shadow-toast: 0 18px 40px rgba(0, 0, 0, 0.55); --toast-alt: var(--surface-3);
+  --segment-on: #4a4a52; --tile-segment-on: #ffffff; --fill-disabled: rgba(120, 120, 128, 0.32); --shadow-segment: 0 1px 4px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
 
@@ -45,311 +138,815 @@
 html { height: 100%; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font);
-  font-size: 17px; line-height: 1.35; -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+  font-size: var(--fs-row); line-height: 1.35; -webkit-font-smoothing: antialiased; overscroll-behavior: none;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 body.sheet-open { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden; } /* Scroll-Sperre auch auf iOS; top = -Scrollposition setzt ui.js (appInert) */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-button:disabled { cursor: default; opacity: 0.45; }
+button:disabled { cursor: default; opacity: 0.4; } /* Deaktiviert: Deckung .4, kein Scale (Spec §5.2) */
 img { display: block; max-width: 100%; }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; }
 svg.icon { display: inline-block; vertical-align: middle; flex: none; }
 [hidden] { display: none !important; }
-input[type="text"], input[type="search"], input[type="password"], input[type="number"], input[type="date"], textarea, .input {
-  width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--hairline-strong);
-  background: var(--surface-2); color: var(--ink); font-size: 16px; outline: none; -webkit-appearance: none; appearance: none;
+/* Felder: --surface-2, Radius 16, 52 px, 17 px, ohne Rahmen; Fokus = 2-px-Türkis-Ring. input.field = Feld selbst (Spec §2.20), div.field bleibt Wrapper (s. Misc) */
+input[type="text"], input[type="search"], input[type="password"], input[type="number"], input[type="date"], textarea, .input, input.field, textarea.field {
+  width: 100%; min-height: 52px; padding: 0 14px; border-radius: var(--radius-sm); border: 0;
+  background: var(--surface-2); color: var(--ink); font-size: var(--fs-row); outline: none; -webkit-appearance: none; appearance: none;
 }
-input:focus, textarea:focus { border-color: var(--ink); }
-input::placeholder { color: var(--muted); }
+textarea, textarea.field { padding: 12px 14px; }
+input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--cta); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+/* Fokusring für Tastatur/Switch-Control (Spec §5.2): 2 px Türkis mit 2 px Versatz */
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+button:focus:not(:focus-visible) { outline: none; }
 
 /* ---------- Layout ---------- */
 #app { min-height: 100dvh; }
-#view { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 24px); animation: viewIn 180ms var(--ease); }
+#view { padding-bottom: var(--content-pad-b); overflow-x: clip; animation: viewIn var(--dur) var(--ease); } /* clip: Glow läuft nicht in eine horizontale Scrollbreite; kein Scroll-Container, kein Containing Block für fixed-Kinder */
 @keyframes viewIn { from { opacity: 0; } to { opacity: 1; } } /* nur Opacity: ein transform machte #view 180 ms lang zum Containing Block für position:fixed-Kinder (.scan, .dex-bottom) */
-.page { max-width: 560px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
-.page > .header { margin: 0 -16px; }
+.page { position: relative; isolation: isolate; max-width: 560px; margin: 0 auto; padding: var(--safe-t) var(--page-pad) 0; display: flex; flex-direction: column; gap: 12px; }
+.page > .header { margin: 0 calc(-1 * var(--page-pad)); }
+/* Glow: statisch, genau einer, nur auf den Tab-Screens Heute/Dex/Essen/Kalender (ui.glow()); Lage je View über --glow-x/--glow-y (Bezug wie bisher).
+   Großes Lichtfeld wie Referenz 2 (DIARY/PROFILE) statt eines Flecks: 560 px, Kern bis 45 % kräftig, dann weich auslaufend, Blur 40. */
+.page.has-glow::before { content: ""; position: absolute; z-index: -1; left: calc(var(--glow-x, -90px) - 110px); top: calc(var(--glow-y, -120px) - 140px); width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); filter: blur(40px); pointer-events: none; }
+@supports (background: color-mix(in srgb, #000 40%, transparent)) {
+  .page.has-glow::before { background: radial-gradient(closest-side, var(--glow) 0%, color-mix(in srgb, var(--glow) 40%, transparent) 45%, transparent); }
+}
+.page.has-glow.glow-accent { --glow: var(--glow-accent); }
 body[data-view="scan"] #view { padding-bottom: 0; }
 body[data-view="scan"] .tabbar { display: none; }
+/* Scroll-Kante: fester Boden-Verlauf in --bg unter den schwebenden Ebenen – Inhalt läuft unter Tab-Pille, .float-cta, Pausen-Pille und Toast weich aus,
+   neben und zwischen den Ebenen nie halber Text. Sitzt im Stapelkontext der Seite (.page ist isoliert): über dem Inhalt, unter .float-cta (z 5, Kind der Seite);
+   Tab-Pille (20), Pausen-Pille (25) und Toast (50) liegen ohnehin darüber.
+   EINE Regel für jede oberste Ebene (Tab-Pille allein, Pausen-Pille, Toast, .float-cta): deckend bis zu ihrer MITTE, in ihrer oberen Hälfte HINTER ihr
+   über 80 % auf 60 % an ihrer Oberkante, dann ein kurzer Auslauf von 16 px (--scrim-over) über der Kante bis 0. Endete der Verlauf genau an der Kante,
+   war Inhalt darüber messerscharf abgeschnitten (halbe Titelzeile über der Pausen-Pille, halbes „+“, Satz-Pillen direkt über „Satz loggen“ – las sich wie
+   ein Clip-Fehler); 16 px lösen eine angeschnittene Zeile auf, ohne ganze Karten zu tönen – der frühere lange Auslauf über der Oberkante (28 bzw. 64 px)
+   legte ein graues/bräunliches Nebelband über Hero-Kacheln und Dex-Karten. Der Seiten-Fuß endet 16 px über der Ebene: am Ende der Seite bleibt der letzte
+   Block unberührt. Mitte = Tab-Pille --tabbar-h / 2, Pausen-Pille --rest-pill-h / 2, .float-cta 26 px, Toast --toast-h / 2 über --lift (ui.toast misst
+   ihn). Die Stopps hängen an der halben Ebenen-Höhe (--scrim-run); @property macht die Wechsel weich (sonst Sprung). Kein backdrop-filter: seine Maske
+   multipliziert den Auslauf (zu schwach) und kostet auf iOS Scroll-Leistung. */
+@property --scrim-solid { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scrim-run { syntax: "<length>"; inherits: false; initial-value: 34px; }
+.page::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none;
+  --scrim-solid: calc(var(--tabbar-h) / 2 + var(--tabbar-gap) + var(--safe-b));   /* bis zur Mitte der Tab-Pille deckend */
+  --scrim-run: var(--scrim-fade);                                                    /* obere Hälfte der Tab-Pille */
+  --scrim-over: 16px;                                                                /* Auslauf über der Oberkante der obersten Ebene */
+  height: calc(var(--scrim-solid) + var(--scrim-run) + var(--scrim-over));           /* endet 16 px über der Oberkante der obersten Ebene */
+  background: linear-gradient(to top, var(--bg) var(--scrim-solid), transparent);
+  transition: height var(--dur) var(--ease), --scrim-solid var(--dur) var(--ease), --scrim-run var(--dur) var(--ease);
+}
+@supports (background: color-mix(in srgb, #000 40%, transparent)) {
+  .page::after { background: linear-gradient(to top, var(--bg) var(--scrim-solid), color-mix(in srgb, var(--bg) 80%, transparent) calc(var(--scrim-solid) + var(--scrim-run) * 0.5), color-mix(in srgb, var(--bg) 60%, transparent) calc(var(--scrim-solid) + var(--scrim-run)), color-mix(in srgb, var(--bg) 22%, transparent) calc(var(--scrim-solid) + var(--scrim-run) + var(--scrim-over) * 0.5), transparent); }
+}
+.page.has-float-cta::after, .page:has(> .float-cta)::after { --scrim-solid: calc(var(--float-base) + var(--float-gap) + 26px); --scrim-run: 26px; }   /* Mitte der .float-cta (52 px), Auslauf hinter ihrer oberen Hälfte */
+body.rest-visible .page::after { --scrim-solid: calc(var(--float-base) + var(--float-gap) + var(--rest-pill-h) / 2); --scrim-run: calc(var(--rest-pill-h) / 2); }            /* Mitte der Pausen-Pille */
+body:has(.toast-host > .toast.in) .page::after { --scrim-solid: calc(var(--float-base) + var(--float-gap) + var(--lift, 0px) + var(--toast-h, 76px) / 2); --scrim-run: calc(var(--toast-h, 76px) / 2); }   /* Mitte des Toasts */
+body[data-view="scan"] .page::after { display: none; }
+/* Laufende Pause ohne .float-cta (Tab-Screens): der Seiten-Fuß wächst, bis der letzte Block 16 px über der Oberkante der Pille endet – ganz sichtbar,
+   wie über der Tab-Pille allein (.page.has-float-cta trägt Knopf/Pille selbst). Für den flüchtigen Toast wächst der Fuß nicht – sonst springt die Seite beim Ausblenden. */
+body.rest-visible:not(:has(.has-float-cta)) { --content-pad-b: calc(var(--float-base) + var(--float-gap) + var(--rest-pill-h) + 16px); }
+
+/* ---------- Typo-Skala (Spec §1.2; Zahlklassen tabular, condensed = progressive Verbesserung) ----------
+   EINE Reihe (Tokens --fs-*): 11 · 13 · 15 · 17 · 20 · 24 · 28 · 34 · 40 · 52 · 60. Schmale Telefone ändern NUR Tokens: Display 44/40, Kachelzahl 30/28,
+   Wert-Kachel 40 (auch bei 320 px: „102,5“ ≈ 95 von 115 px, Satz-Sheet ≈ 515 von 544 px ohne Scrollen – 34 machte „70“/„8“ zur Nebensache), großer
+   Stepper 44/40 („KALENDER“ + Kopf-Knopf, „2.135 kcal“ passen bei 320 px). Vier Gewichte: 400 Text · 600 Zeilen/Chips · 700 Labels/Titel · 900 Zahlen/Display. */
+@media (max-width: 360px) { :root { --fs-display: 44px; --fs-num: 30px; --fs-value: 40px; --fs-value-xl: var(--fs-display); } }   /* Wert-Kachel 40, großer Stepper 44 */
+@media (max-width: 340px) { :root { --fs-display: 40px; --fs-num: var(--fs-num-sm); } }          /* Wert-Kachel bleibt 40, großer Stepper 40 (folgt --fs-display) */
+.display { font-size: var(--fs-display); line-height: 0.86; font-weight: 900; letter-spacing: -0.05em; text-transform: uppercase; font-stretch: condensed; }
+.number-xl { font-size: var(--fs-num-xl); line-height: 1; font-weight: 900; letter-spacing: -0.045em; font-stretch: condensed; font-variant-numeric: tabular-nums; }
+.number-lg { font-size: var(--fs-num-lg); line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-stretch: condensed; font-variant-numeric: tabular-nums; }
+.number-md { font-size: var(--fs-sheet); line-height: 1.1; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.title { font-size: var(--fs-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.body { font-size: var(--fs-row); line-height: 1.35; font-weight: 400; }
+.secondary { font-size: var(--fs-body); line-height: 1.35; font-weight: 400; }
+.caption { font-size: var(--fs-caption); line-height: 1.3; font-weight: 400; color: var(--muted); }
+.label { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.micro { font-size: var(--fs-label); line-height: 1.3; font-weight: 600; color: var(--muted); } /* kleinste Satzschreibung (Delta unter einem Wert) */
+/* Eyebrow über einer großen Zahl (Hero-/Kachel-Kopf „Kalorien“, „Gewicht“, „Level“, „Training“): Satzschreibung 13/600 wie in beiden Referenzen –
+   die Versal-Zeile bleibt der Unterzeile („VON 2.400“) vorbehalten, kein Versal-Sandwich. Schlägt .label (steht danach), auch als span.label.eyebrow. */
+.eyebrow { font-size: var(--fs-caption); line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); opacity: 0.8; }
 
 /* ---------- Header ---------- */
-.header { display: flex; align-items: flex-end; gap: 8px; padding: calc(var(--safe-t) + 14px) 16px 6px; min-height: 44px; }
-.header-large { padding-top: calc(var(--safe-t) + 22px); }
-.header-large .header-title { font-size: 34px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.1; }
+.header { display: flex; align-items: flex-end; gap: 8px; padding: 14px var(--page-pad) 6px; min-height: 44px; } /* safe-t kommt von .page */
+/* Großer Kopf = Raster: Titel | Kopf-Knöpfe, darunter die Unterzeile über die VOLLE Breite (ui.js hängt .header-sub als eigenes Kind an – sie teilt sich
+   die Breite nicht mehr mit den Knöpfen, „7 MASCHINEN · DEX-LEVEL 4“ bleibt einzeilig). Mit Zurück (.has-back, header({ back, large: true })):
+   Zurück | Knöpfe, darunter Titel und Unterzeile (iOS Large Title). Titel → 8 px → Unterzeile (22 px) → 26 px (14 + Seitenlücke) → Inhalt. */
+.header-large { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title right" "sub sub"; column-gap: 8px; align-items: start; padding-top: 24px; padding-bottom: 14px; }
+.header-large > .header-titles { grid-area: title; }
+.header-large > .header-right { grid-area: right; align-self: center; }
+.header-large > .header-sub { grid-area: sub; min-width: 0; }
+.header-large > .header-sub:not(.header-nav) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* nie zweizeilig; die ‹ ›-Zeile nicht kappen (Trefferflächen) */
+.header-large.has-back { grid-template-areas: "back right" "title title" "sub sub"; padding-top: 14px; }
+.header-large.has-back > .back-btn { grid-area: back; justify-self: start; }
+.header-large.has-back > .header-titles { margin-top: 6px; }
+.header-large .header-title { font-size: var(--fs-display); line-height: 0.86; font-weight: 900; letter-spacing: -0.05em; text-transform: uppercase; font-stretch: condensed; } /* = .display (schmale Telefone: Token 44/40) */
 .header-small { align-items: center; }
-.header-small .header-title { font-size: 17px; font-weight: 600; }
+.header-small .header-title { font-size: var(--fs-row); font-weight: 700; }
+.header-small:has(> .back-btn) { display: grid; grid-template-columns: 1fr auto 1fr; } /* Titel mittig zwischen Zurück und rechts */
+.header-small:has(> .back-btn) .header-titles { text-align: center; }
+.header-small:has(> .back-btn) .header-right { justify-self: end; }
 .header-titles { flex: 1; min-width: 0; }
-.header-sub { font-size: 15px; color: var(--muted); margin-top: 2px; }
-.header-right { display: flex; align-items: center; gap: 4px; }
-.back-btn { display: inline-flex; align-items: center; gap: 0; min-height: 44px; margin-left: -8px; padding-right: 6px; font-size: 17px; color: var(--ink); }
+.header-sub { margin-top: 8px; font-size: var(--fs-label); line-height: 22px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); } /* Kopf-Unterzeile = .label (Skala); eine 22-px-Zeile wie die ‹ ›-Zeile → alle Tabs beginnen auf derselben Höhe */
+.header-sub.header-nav { display: flex; align-items: center; gap: 0; min-height: 22px; margin-top: 8px; margin-left: -9px; } /* ‹ Text ›: Tag-/Monatswechsel; der Pfeil steht optisch bündig mit dem Titel */
+.header-nav .header-sub-text { font-size: var(--fs-body); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); } /* Navigationstext „Heute“ 15/700 ohne Versalien – die Pfeile dominieren das Wort nicht */
+.header-sub-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-chev { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 22px; border-radius: 8px; color: var(--cta-text); font-size: var(--fs-title); font-weight: 700; line-height: 1; flex: none; transition: transform var(--dur-fast) var(--ease), opacity var(--dur); } /* kompakt 28 × 22 wie die Vorschau … */
+.header-chev::after { content: ""; position: absolute; inset: -11px -8px; } /* … mit 44 × 44 Trefferfläche; Strichstärke entscheidet ui.icon() (Chevron 2.25) */
+.header-chev:active:not(:disabled) { transform: scale(0.9); }
+.header-chev:disabled { opacity: 0.3; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.header .icon-btn:not(.cta):not(.translucent) { background: var(--surface-on-bg); box-shadow: inset 0 0 0 1px var(--hairline); } /* Kopf-Knöpfe liegen direkt auf dem Grund: Kartenfläche + Haarlinie statt Grau auf Grau (Hell) */
+.back-btn { display: inline-flex; align-items: center; gap: 0; min-height: 44px; margin-left: -8px; padding-right: 6px; font-size: var(--fs-row); font-weight: 600; color: var(--cta-text); }
 .back-btn span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Kompakter Kopf (ui.header mit großem Titel → .header-compact, letztes Kind des <header>): sobald der Display-Titel unter der Leiste verschwunden ist
+   (IntersectionObserver), blendet oben eine 44-px-Leiste ein – Titel 17/700 mittig, links „‹ Zurück“ (nur mit back), unten eine Haarlinie; Material wie die
+   Tab-Pille (--bg 82 % + Blur 20), ohne Blur deckend in --bg. Liegt über der Sicherheitszone oben (--safe-t; mit status-bar-style „default“ 0 – die Statusleiste
+   trägt theme-color = --bg). z 6 im Stapelkontext der Seite: über Inhalt, Boden-Verlauf (4) und .float-cta (5), unter Tab-Pille, Pausen-Pille und Sheets.
+   Nur Orientierung: die Kopf-Knöpfe bleiben im großen Kopf. */
+.header-compact {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 6; height: calc(44px + var(--safe-t));
+  padding: var(--safe-t) max(var(--page-pad), calc((100% - 560px) / 2 + var(--page-pad))) 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 8px;
+  background: var(--bg); box-shadow: 0 1px 0 var(--hairline); color: var(--ink);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+@supports (((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, #000 82%, transparent))) {
+  .header-compact { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+}
+.header-compact.is-shown { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--dur) var(--ease); }
+.header-compact > .back-btn { grid-column: 1; justify-self: start; min-width: 0; }
+.header-compact-title { grid-column: 2; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-row); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
 
 /* ---------- Card ---------- */
-.card { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.card.tight { padding: 12px 16px; }
+.card { background: var(--surface); border: 0; border-radius: var(--radius); padding: var(--inset); display: flex; flex-direction: column; gap: 10px; } /* kein Rahmen, kein Schatten */
+.card.tight { padding: var(--inset); } /* seit Runde 2 = .card: eine Textkante auf jedem Screen (Klasse bleibt für Bestandscode) */
 .card.flush { padding: 0; overflow: hidden; }
+.card.hero { border-radius: var(--radius-lg); padding: var(--inset); }
+/* Negativ-Kachel: gescopte Tokens, damit goalBar, ring, iconRing, Chips, Stepper, Segmente, Zeilen darin automatisch richtig färben */
+.card.hero, .stat-tile.hero, .toast, .chart-bubble {
+  background: var(--tile); color: var(--on-tile);
+  --ink: var(--on-tile); --on-ink: var(--tile); --muted: var(--on-tile-muted); --muted-strong: var(--on-tile-muted);
+  --surface: var(--tile); --surface-on-bg: var(--tile); --surface-2: var(--tile-track); --surface-3: var(--tile-track); --hairline: var(--tile-track); --hairline-strong: var(--tile-hairline-strong);
+  --cta-text: var(--cta-on-tile); --accent-text: var(--accent-on-tile); --accent-line: inset 0 0 0 1.5px var(--accent-text);   /* Strich neu aufgelöst: Limette-Stufe der Kachel */
+  --segment-on: var(--tile-segment-on); --fill-disabled: var(--tile-track);
+  --ring-track: var(--tile-track); --ring-fill-accent: var(--accent-on-tile);   /* Ringe (ui.ring): Erreicht/Level in der lesbaren Limette-Stufe der Kachel */
+}
+/* Icon-Ringe auf der Negativ-Kachel: Fläche in der MARKENFARBE (Limette/Türkis wie Balken und Ringe daneben – keine zweite, dunklere Grün-/Türkisstufe als
+   Scheibe, Spec §0.2), Glyphe in --on-accent/--on-cta; die feine Innenkante zeichnet die Scheibe auf Weiß (Dunkel) und verschwindet auf Schwarz (Hell).
+   Die Kachel-Stufen --accent-text/--cta-text bleiben TEXT auf der Kachel vorbehalten. */
+.card.hero .icon-ring.cta, .stat-tile.hero .icon-ring.cta, .toast .icon-ring.cta { background: var(--cta); color: var(--on-cta); box-shadow: inset 0 0 0 1px rgba(5, 38, 35, 0.12); }
+.card.hero .icon-ring.accent, .stat-tile.hero .icon-ring.accent, .toast .icon-ring.accent { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1px rgba(29, 38, 5, 0.12); }
+/* Hinweis-Karte (Kern-Baustein statt .home-insight/.food-insight): führender Icon-Ring 36 px (Icon 18) · .insight-text (.insight-title 15/700 + .insight-sub) · optional Chevron.
+   button.card.insight oder .card.insight.tappable → Druckzustand. */
+.card.insight { flex-direction: row; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px var(--inset); text-align: left; color: var(--ink); transition: background var(--dur-fast); }
+button.card.insight:active, .card.insight.tappable:active { background: var(--surface-2); }
+.insight-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.insight-title { font-size: var(--fs-body); line-height: 1.25; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insight-sub { font-size: var(--fs-caption); line-height: 1.3; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insight-chev { flex: none; color: var(--muted); }
+/* Verlaufs-Karten: höchstens eine pro Bildschirm; kleine Labels darauf nur als .pill.on-grad / .pill.on-grad-light.
+   .grad-cta = Dex-Karten/Aktion, .grad-accent = Level-Karte der Maschinen-Detailseite (Level ist Limette, als Fläche). */
+.card.grad-cta, .card.grad-accent { border-radius: var(--radius-lg); --on-ink: #ffffff; --surface: rgba(255, 255, 255, 0.18); --surface-2: rgba(0, 0, 0, 0.18); --surface-3: rgba(0, 0, 0, 0.26); --hairline: rgba(0, 0, 0, 0.18); --hairline-strong: rgba(0, 0, 0, 0.28); }
+.card.grad-cta { background: var(--grad-cta); color: var(--on-cta); --ink: var(--on-cta); --muted: rgba(5, 38, 35, 0.7); --muted-strong: rgba(5, 38, 35, 0.85); --cta-text: var(--on-cta); --accent-text: var(--on-cta); --accent-line: inset 0 0 0 1.5px var(--accent-text); }
+.card.grad-accent { background: var(--grad-accent); color: var(--on-accent); --ink: var(--on-accent); --muted: rgba(29, 38, 5, 0.7); --muted-strong: rgba(29, 38, 5, 0.85); --cta-text: var(--on-accent); --accent-text: var(--on-accent); --accent-line: inset 0 0 0 1.5px var(--accent-text); }
+.card.grad-cta .track > .fill, .card.grad-accent .track > .fill, .card.grad-cta .goalbar-fill, .card.grad-accent .goalbar-fill { background: rgba(255, 255, 255, 0.95); } /* Level-Balken weiß auf dunklem Track */
+.card.grad-cta .icon-btn, .card.grad-accent .icon-btn { background: rgba(255, 255, 255, 0.92); }
 .card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.card-title { font-size: 17px; font-weight: 600; }
-.card-title-right { font-size: 15px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
-.section-title-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; }
-.section-title { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+.card-title { font-size: var(--fs-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; } /* = .title */
+.card-title-right { flex: none; font-size: var(--fs-caption); font-weight: 400; color: var(--muted); display: flex; align-items: center; gap: 4px; white-space: nowrap; } /* = .caption; bricht nie um („letzte 12 Wochen“), .text-link darin behält 15 px */
+.card-title-row .card-title { min-width: 0; }
+.section-title-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; } /* + 12 px Seitenabstand = 20 px */
+.section-title { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); } /* = .label */
+/* Overline in Karten und Sheets (ui.overline → .overline-group): Versal-Label 8 px über seinem Inhalt, 16 px zum Block davor – derselbe Takt auf jedem
+   Screen (auf der Seite gilt .section-title-row: 20 über / 12 unter). Keine negativen Ränder in View-CSS: Label + Inhalt gehören in die Gruppe.
+   Im Sheet ist die Lücke selbst schon 16 (--sheet-gap) – kein Ausgleich mehr; eigene Sheet-Container (.meal-body, .mpick, .sset) nehmen denselben Token. */
+.overline-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card > .overline-group:not(:first-child) { margin-top: 6px; }       /* Kartenlücke 10 + 6 = 16 */
+.overline { display: block; }
 .tappable { cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-/* ---------- Text ---------- */
+/* ---------- Text / Hilfsklassen ---------- */
 .muted { color: var(--muted); }
 .muted-strong { color: var(--muted-strong); }
-.caption { font-size: 13px; color: var(--muted); }
-.micro { font-size: 11px; color: var(--muted); }
 .tnum { font-variant-numeric: tabular-nums; }
-.big-number { font-size: 40px; font-weight: 700; letter-spacing: -0.6px; line-height: 1; }
-.mid-number { font-size: 32px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.05; }
 .semibold { font-weight: 600; }
 .center { text-align: center; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; margin-left: 6px; vertical-align: middle; color: var(--muted); }
-.tag.accent { color: var(--accent); }
-.pill { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--surface-2); font-size: 13px; font-weight: 600; }
-.accent-text { color: var(--accent); }
+.cta-text { color: var(--cta-text); }
+.accent-text { color: var(--accent-text); }
 .dot-accent { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.sr-only, .tab-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; } /* nur für Screenreader */
+.no-caps { text-transform: none; letter-spacing: 0; } /* NUR Nutzertext (Maschinen-/Lebensmittelname) innerhalb einer .label-Zeile, z. B. Rekord-Eyebrow „REKORD · Brustpresse“ – nie für Einheiten */
+/* .sub-unit (ui.subUnit/subValue/overSub/dayMeta): Einheit IN einer Versal-Zeile – bewusst ohne eigene Regel, sie erbt Versalien und Sperrung der Zeile
+   („VON 2.400 KCAL“, „6.780 KG VOLUMEN“, „JE 100 G“); klein steht eine Einheit nur an der großen Zahl (.stat-unit). */
+/* Ausgeglichener Satz statt einzelner Wörter in Zeile 2 („… Safari → / Kamera“): Titel und zentrierte Hinweise (Safari 17.5+, sonst wirkungslos) */
+.card-title, .sheet-title, .empty-title, .empty-text, .dialog-title, .dialog-text, .caption.center, .setting-label { text-wrap: balance; }
+.pop { animation: pop var(--dur-slow) var(--ease); }
+@keyframes pop { 0% { transform: scale(0.9); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+/* Tags (Label-Werte als Pille) und Pillen */
+.tag { display: inline-flex; align-items: center; height: var(--h-tag); font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 8px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); margin-left: 6px; vertical-align: middle; white-space: nowrap; } /* EINE Tag-Höhe (--h-tag 22 px) in der ganzen App – auch .pill */
+.tag.accent { background: var(--accent); color: var(--on-accent); } /* PR, Rekord, „Aktiv“ */
+.page > .dex-title .tag:not(.accent), .tag.on-bg:not(.accent) { background: var(--surface-on-bg); box-shadow: inset 0 0 0 1px var(--hairline); } /* Tags direkt auf dem Grund (Muskel-Tags im Dex-Detail): Fläche + Haarlinie statt Grau auf Grau */
+.pill { display: inline-flex; align-items: center; gap: 4px; height: var(--h-tag); padding: 0 10px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--ink); font-size: var(--fs-caption); font-weight: 700; white-space: nowrap; }
+.pill.on-grad, .pill.on-grad-light, .pill.accent { font-size: var(--fs-label); line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; } /* Label-Pillen: nur App-Text (Nutzertext nie in Versalien) */
+.pill.on-grad { background: rgba(0, 0, 0, 0.28); color: #ffffff; } /* Labels auf dunklen Verlaufs-Karten */
+.pill.on-grad-light { background: rgba(255, 255, 255, 0.18); color: var(--ink); } /* Labels auf hellen Verläufen (Dex-Gruppenkarten): Tinte auf Weiß .18 */
+.pill.accent { background: var(--accent); color: var(--on-accent); } /* Serie „3 WOCHEN SERIE“ (Heute), „6 WOCHEN“ (Kalender) */
+.pill.cta { background: var(--cta-soft); color: var(--cta-text); } /* Fortschritt/Aktion als Zahl („↑ +12 %“, Trend aufwärts) – Türkis zart, nie Limette */
 
 /* ---------- Stacks ---------- */
+.stack-xs { display: flex; flex-direction: column; gap: 4px; } /* eng Zusammengehöriges (Titel + Unterzeile, Wert + Prognose) statt negativer Ränder */
 .stack { display: flex; flex-direction: column; gap: 8px; }
 .stack-lg { display: flex; flex-direction: column; gap: 16px; }
 .hstack { display: flex; align-items: center; gap: 8px; }
 .hstack.between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.divider { height: 1px; background: var(--hairline); margin: 4px 0; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } /* derzeit ohne Nutzer – Kern-Utility, bewusst vorgehalten (DEV.md §ui) */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } /* Lücken 12 px wie Seitenlücke und .stat-grid */
+.divider { height: 1px; background: var(--hairline); margin: 4px 0; } /* derzeit ohne Nutzer – vorgehalten */
 
 /* ---------- Buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 14px; font-size: 17px; font-weight: 600; transition: transform 120ms var(--ease), background 150ms; }
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn-primary { background: var(--ink); color: var(--on-ink); min-height: 52px; }
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 20px; border-radius: var(--radius-pill); font-size: var(--fs-row); font-weight: 700; letter-spacing: -0.01em; transition: transform var(--dur-fast) var(--ease), background var(--dur), color var(--dur), opacity var(--dur); }
+.btn > .icon { width: 22px; height: 22px; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn-primary { background: var(--cta); color: var(--on-cta); } /* Aktion = Türkis */
 .btn-secondary { background: var(--surface-2); color: var(--ink); }
-.btn-text { background: none; color: var(--ink); min-height: 44px; padding: 0 8px; font-weight: 500; }
-.btn-danger { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.btn-ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--hairline-strong); }
+.btn-text { background: none; color: var(--cta-text); min-height: 44px; padding: 0 8px; font-weight: 600; }
+.btn-danger { background: var(--ink); color: var(--on-ink); } /* nur in Bestätigungsdialogen; nichts ist rot */
+/* Löschen als Textknopf: button('Löschen', { kind: 'destructive', icon: 'trash' }) oder .btn-text.btn-destructive (.btn-ink = Alias) – Tinte statt Türkis,
+   damit es nicht wie eine zweite positive Aktion unter „Speichern“ wirkt; nichts ist rot (Spec §1.1). */
+.btn-destructive, .btn-text.btn-destructive, .btn-text.btn-ink { background: none; color: var(--ink); min-height: 44px; padding: 0 8px; gap: 6px; font-weight: 600; }
+.btn-destructive > .icon, .btn-text.btn-ink > .icon { width: 18px; height: 18px; }
 .btn-full { width: 100%; }
-.btn-sm { min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: 12px; position: relative; }
+.btn-sm { min-height: var(--h-ctl); padding: 0 14px; font-size: var(--fs-body); }
+.btn-sm > .icon { width: 18px; height: 18px; }
 .btn-sm::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; } /* 48 px Trefferfläche */
-.btn-lg { min-height: 56px; font-size: 17px; }
-.btn.morph { background: var(--accent); color: var(--on-accent); opacity: 1; }
+.btn-lg { min-height: 58px; font-size: var(--fs-row); }
+/* Gesperrter Füllknopf („Schätzen“ ohne Notiz, „Hinzufügen“ während der Erkennung): neutrale Fläche + gedämpfte Schrift wie iOS statt abgedunkeltem Türkis
+   (Deckung .4 bleibt für Icon-Knöpfe, Chips & Co.). .is-loading bleibt Türkis mit Spinner, der Morph Limette. --fill-disabled ist halbtransparent → trägt auf Seite, Karte und Sheet. */
+.btn-primary:disabled:not(.is-loading):not(.morph), .numpad-done:disabled { opacity: 1; background: var(--fill-disabled); color: var(--muted); box-shadow: none; }
+.btn.morph { background: var(--accent); color: var(--on-accent); opacity: 1; box-shadow: none; } /* Erfolg = Limette (ui.morph, 1200 ms) */
 .btn-primary.morph { animation: morphPop 300ms var(--ease); }
 @keyframes morphPop { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
-.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; color: var(--ink); }
-.icon-btn:active { background: var(--surface-2); }
-.text-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+/* Laden (ui.setLoading): Label unsichtbar, Spinner mittig */
+.btn.is-loading { opacity: 0.9; pointer-events: none; }
+.btn.is-loading > :not(.spinner) { visibility: hidden; }
+.btn.is-loading > .spinner { position: absolute; left: calc(50% - 10px); top: calc(50% - 10px); visibility: visible; }
+.btn-primary > .spinner { border-color: var(--on-cta); border-right-color: transparent; }
+.icon-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); color: var(--ink); flex: none; transition: transform var(--dur-fast) var(--ease), background var(--dur); }
+.icon-btn::after { content: ''; position: absolute; inset: -2px; } /* 44 px Trefferfläche */
+.icon-btn:active:not(:disabled) { transform: scale(0.97); }
+.icon-btn:not(.cta):not(.translucent):active:not(:disabled) { background: var(--surface-3); }
+.icon-btn.cta { background: var(--cta); color: var(--on-cta); }
+.icon-btn.lg { width: 52px; height: 52px; }
+.icon-btn.translucent, .scan .icon-btn { background: rgba(255, 255, 255, 0.14); color: #ffffff; } /* Scanner auf Schwarz; .scan .icon-btn = Übergang, bis scan.js .translucent setzt */
+/* Schwebende Aktion über der Tab-Pille (ersetzt .dex-bottom): .btn-primary wächst, optional .icon-btn.lg daneben */
+.float-cta { position: fixed; left: var(--tabbar-inset); right: var(--tabbar-inset); bottom: calc(var(--float-base) + var(--float-gap)); z-index: 5; display: flex; gap: 10px; max-width: calc(560px - 2 * var(--tabbar-inset)); margin: 0 auto; }
+.float-cta .btn-primary { flex: 1; box-shadow: var(--shadow-cta); }
+.float-cta .icon-btn.lg { background: var(--surface); box-shadow: var(--shadow-float); }
+body.rest-visible .float-cta { display: none; } /* eine schwebende Leiste je Screen: solange die Pausen-Pille zu sehen ist, ist SIE die Aktion (Tipp = Satz-Sheet, „+ Satz“) */
+.page.has-float-cta { padding-bottom: calc(max(52px, var(--rest-pill-h)) + var(--float-gap)); } /* Seite mit .float-cta (dexDetail): die höhere der beiden Ebenen (Knopf 52 / Pausen-Pille 56, sie ersetzt ihn) + ihr Abstand, zusätzlich zu --content-pad-b auf #view – der letzte Block endet 16 px über der Pille bzw. 20 px über dem Knopf, ganz über dem Verlauf, und springt nicht, wenn die Pille den Knopf ablöst; kein #view-Override in View-CSS */
+.text-link { color: var(--cta-text); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
 
-/* ---------- Tab-Leiste ---------- */
+/* ---------- Tab-Leiste: schwebende Pille (Querformat: Inset wächst mit den seitlichen Safe-Areas) ---------- */
 .tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: var(--safe-b);
-  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); /* Querformat: äußere Tabs aus der Notch-/Eckenzone */
-  background: var(--surface); border-top: 1px solid var(--hairline); display: grid; grid-template-columns: repeat(5, 1fr);
+  position: fixed; left: max(var(--tabbar-inset), env(safe-area-inset-left, 0px)); right: max(var(--tabbar-inset), env(safe-area-inset-right, 0px)); bottom: calc(var(--safe-b) + var(--tabbar-gap)); z-index: 20;
+  height: var(--tabbar-h); max-width: calc(560px - 2 * var(--tabbar-inset)); margin: 0 auto; padding: 0 8px; border-radius: var(--radius-pill);
+  background: var(--surface); box-shadow: var(--shadow-float), inset 0 0 0 1px var(--hairline);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
 }
-.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 500; position: relative; height: var(--tabbar-h); }
-.tab[aria-current="page"] { color: var(--ink); }
-.tab-dot { position: absolute; top: 9px; right: calc(50% - 16px); width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.tab-scan { color: var(--ink); }
-.tab-scan .tab-circle { width: 60px; height: 60px; border-radius: 30px; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; justify-content: center; margin-top: -22px; box-shadow: 0 0 0 4px var(--bg); }
-.tab-scan:active .tab-circle { transform: scale(0.96); }
+@supports (((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, #000 82%, transparent))) {
+  .tabbar { background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); } /* EIN Glas-Rezept mit Pausen-Pille und kompaktem Kopf (82 % + saturate 180 % + Blur 20); ohne Blur deckend */
+}
+.tab { position: relative; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 0 auto; border-radius: var(--radius-sm); color: var(--muted); transition: background var(--dur), color var(--dur), transform var(--dur-fast) var(--ease); } /* Text-Label nur für Screenreader (.tab-label) */
+.tab > .icon { width: 22px; height: 22px; }
+.tab::after { content: ""; position: absolute; inset: -6px; } /* 58 px Trefferfläche */
+.tab[aria-current] { background: var(--surface-3); color: var(--cta-text); } /* aktiv = Türkis in Text-Stufe: Hell #0e7f79 auf Grau statt hellem Türkis (≈ 1,6 : 1), Dunkel unverändert */
+/* app.js rendert je Tab Linien- und gefüllte Variante (.tab-icon-line / .tab-icon-fill, Strich 2.25): aktiv = gefüllt, sonst Linie */
+.tab > .tab-icon-fill, .tab[aria-current] > .tab-icon-line { display: none; }
+.tab[aria-current] > .tab-icon-fill { display: block; }
+.tab:active { transform: scale(0.97); }
+.tab-dot { display: none; } /* entfällt (las sich wie ein Benachrichtigungs-Badge; app.js rendert ihn nicht mehr) – Klasse bleibt für Altbestand */
+.tab-scan { width: 58px; border-radius: 0; background: transparent; color: var(--on-cta); }
+.tab-scan[aria-current] { background: transparent; }
+.tab-scan .tab-circle { width: 58px; height: 58px; border-radius: 50%; background: var(--cta); color: var(--on-cta); display: flex; align-items: center; justify-content: center; margin-top: -26px; box-shadow: var(--shadow-cta); transition: transform var(--dur-fast) var(--ease); }
+.tab-scan .tab-circle > .icon { width: 26px; height: 26px; }
+.tab-scan:active { transform: none; }
+.tab-scan:active .tab-circle { transform: scale(0.94); }
 
 /* ---------- Sheets ---------- */
-.sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: var(--shade); opacity: 0; transition: opacity 250ms var(--ease); touch-action: none; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: var(--shade); opacity: 0; transition: opacity var(--dur) var(--ease); touch-action: none; }
 .sheet-backdrop.in { opacity: 1; }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 31; margin: 0 auto; max-width: 600px; background: var(--surface); color: var(--ink);
-  border-radius: 20px 20px 0 0; display: flex; flex-direction: column; max-height: calc(85dvh - var(--kb, 0px)); transform: translateY(100%); transition: transform 250ms var(--ease);
-  box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.12); overscroll-behavior: contain;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; display: flex; flex-direction: column; max-height: calc(85dvh - var(--kb, 0px)); transform: translateY(100%); transition: transform var(--dur-slow) var(--ease);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2); overscroll-behavior: contain;
 }
 .sheet.in { transform: translateY(0); }
-.sheet.out { transform: translateY(100%); }
+.sheet.out { transform: translateY(100%); transition-duration: var(--dur); } /* Ausfahrt schneller (ui.js entfernt das Sheet nach 260 ms) */
 .sheet-half { height: calc(55dvh - var(--kb, 0px)); max-height: calc(55dvh - var(--kb, 0px)); }
 .sheet-full { height: calc(92dvh - var(--kb, 0px)); max-height: calc(92dvh - var(--kb, 0px)); }
 .sheet-grabber { display: flex; justify-content: center; padding: 8px 0 2px; cursor: grab; touch-action: none; }
-.sheet-grabber span { width: 36px; height: 5px; border-radius: 3px; background: var(--hairline-strong); }
-.sheet-header { display: flex; align-items: center; gap: 8px; padding: 2px 8px 6px 20px; min-height: 44px; touch-action: none; }
+.sheet-grabber span { width: 40px; height: 5px; border-radius: 3px; background: var(--surface-3); }
+.sheet-header { display: flex; align-items: center; gap: 8px; padding: 0 20px 8px; min-height: 56px; touch-action: none; } /* × bündig mit der 20-px-Inhaltskante (Trefferfläche über .icon-btn::after) */
 .sheet-header.empty { min-height: 0; padding: 0; }
-.sheet-title { flex: 1; font-size: 17px; font-weight: 600; }
-.sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 20px 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.sheet-title { flex: 1; min-width: 0; font-size: var(--fs-sheet); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+@media (max-width: 340px) { .sheet-title { font-size: var(--fs-title); } }   /* 320 px: Sheet-Titel 20 statt 24 – „Mahlzeit beschreiben“ bleibt einzeilig neben dem ×; --fs-sheet bleibt (Zahlen, Stepper). Steht NACH der Grundregel (gleiche Spezifität) */
+.sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 20px 16px; display: flex; flex-direction: column; gap: var(--sheet-gap); overscroll-behavior: contain; }
+.sheet-header.empty + .sheet-body { padding-top: 12px; } /* titelloses Sheet (Satz-Sheet): Luft unter dem Griff wie unter einem Titel – sonst klebt der Inhalt 2 px darunter */
+/* Folgt unten noch Inhalt (ui.openSheet setzt .is-scrollable per Resize-/Scroll-Beobachter), läuft er an der Fußkante weich aus statt hart abgeschnitten */
+.sheet-body.is-scrollable { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
 .sheet-body:has(+ .sheet-footer[hidden]) { padding-bottom: calc(16px + var(--safe-b)); } /* ohne Footer: letzte Zeile über dem Home-Indikator */
-.sheet-footer { padding: 10px 20px calc(12px + var(--safe-b)); border-top: 1px solid var(--hairline); background: var(--surface); display: flex; flex-direction: column; gap: 8px; touch-action: none; }
+.sheet-footer { padding: 12px 20px calc(16px + var(--safe-b)); border-top: 1px solid var(--hairline); background: var(--surface); display: flex; flex-direction: column; gap: 8px; touch-action: none; }
 .sheet.has-numpad .sheet-body { visibility: visible; }
 
 /* ---------- NumPad ---------- */
 .numpad-cover { position: absolute; inset: 0; z-index: 2; background: transparent; }
-.numpad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--hairline); border-radius: 20px 20px 0 0; padding: 10px 16px calc(12px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12); animation: viewIn 160ms var(--ease); }
+.numpad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--hairline); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 10px 16px calc(12px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12); animation: viewIn var(--dur-fast) var(--ease); }
 #layer > .numpad { position: fixed; z-index: 40; max-width: 600px; margin: 0 auto; }
 #layer > .numpad-cover { position: fixed; z-index: 39; }
 .numpad-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; }
-.numpad-title { font-size: 15px; color: var(--muted); }
+.numpad-title { font-size: var(--fs-body); color: var(--muted); }
 .numpad-display { display: flex; align-items: baseline; gap: 6px; margin-left: auto; }
-.numpad-value { font-size: 34px; font-weight: 700; letter-spacing: -0.4px; }
+.numpad-value { font-size: var(--fs-num-lg); line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-stretch: condensed; } /* = .number-lg */
 .numpad-value.placeholder { color: var(--muted); }
-.numpad-unit { font-size: 17px; color: var(--muted); }
+.numpad-unit { font-size: var(--fs-row); color: var(--muted); }
 .numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.numpad-key { height: 52px; border-radius: 12px; background: var(--surface-2); font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; }
-.numpad-key:active { background: var(--hairline-strong); }
-.numpad-done { height: 52px; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-size: 17px; font-weight: 600; }
+.numpad-key { height: 52px; border-radius: var(--radius-xs); background: var(--surface-2); font-size: var(--fs-sheet); font-weight: 600; display: flex; align-items: center; justify-content: center; transition: background var(--dur-fast); }
+.numpad-key:active { background: var(--surface-3); }
+.numpad-done { height: 52px; border-radius: var(--radius-xs); background: var(--cta); color: var(--on-cta); font-size: var(--fs-row); font-weight: 700; }
 
-/* ---------- Toast ---------- */
-.toast-host { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px); z-index: 50; display: flex; justify-content: center; pointer-events: none; padding: 0 16px; }
-body[data-view="scan"] .toast-host { bottom: calc(var(--safe-b) + 24px); }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 14px; max-width: 520px; width: 100%; padding: 12px 16px; border-radius: 14px; background: var(--ink); color: var(--on-ink); font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2); opacity: 0; transform: translateY(8px); transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
-.toast.in { opacity: 1; transform: none; }
-.toast-text { flex: 1; min-width: 0; }
-.toast-action { color: var(--on-ink); font-weight: 700; padding: 6px 8px; margin: -6px -8px -6px 0; }
+/* ---------- Stapel über der Tab-Pille: höchstens EIN schwebendes Element (Pausen-Pille ODER .float-cta) plus höchstens ein Toast darüber ----------
+   Basis --float-base (Oberkante der Tab-Pille = tabbar-h + tabbar-gap + safe-b); alle drei starten bei --float-base + --float-gap (20 px):
+   Toast + --lift · Pausen-Pille (--rest-pill-h 56) · .float-cta (52 px). Zwischen zwei Ebenen immer --float-step (12 px): rest-visible → .float-cta
+   ausgeblendet, Toast über der Pille (56 + 12) · dexDetail ohne Pille → Toast über der .float-cta (52 + 12).
+   Detailseite (dexDetail) wie ein iOS-Push OHNE Tab-Leiste: „Satz loggen“ ist dort die einzige Türkis-Fläche unten (kein zweiter Türkis-Block durch den
+   Scan-Kreis); der Stapel beginnt 12 px über dem Home-Indikator (mind. 20 px über der Kante), zurück über „‹ Dex“ im Kopf.
+   --lift-pill bleibt als Variable erhalten (immer 0; Views setzen sie nie). */
+body[data-view="dexDetail"] { --float-base: calc(max(var(--safe-b), 8px) + 12px); --float-gap: 0px; --content-pad-b: calc(var(--float-base) + 16px); --lift: calc(52px + var(--float-step)); --lift-pill: 0px; }
+body[data-view="dexDetail"] .tabbar { display: none; }
+body.rest-visible { --lift: calc(var(--rest-pill-h) + var(--float-step)); --lift-pill: 0px; }
+/* Kompakt (iPhone SE & Co.: ≤ 340 px breit ODER ≤ 700 px hoch – auch 375 × 667 als Web-App, jedes Telefon quer): mit laufender Pause misst der Stapel
+   10 + 60 + 12 + 48 = 130 px (≈ 20 % von 640) statt 14 + 68 + 20 + 56 = 158 px – die Pille sitzt wie ein iOS-Mini-Player dicht über der Tab-Leiste statt
+   als zweite Fußleiste. Tab-Pille 60 (Tab 46 mit 7 px Rand, Trefferfläche 58), Scan-Kreis 52 mit −16 px → ragt 4 px über die Pille (8 px Luft zur Pausen-
+   Pille; der 58er-Kreis ragte 12 px und berührte sie). Pille 48: „+ Satz“ 36, × 32 (Trefferflächen bleiben 44 über ::after), Ring/Haken konzentrisch in der
+   Kappe (6 px rundum), Restzeit 17 (--rest-time; scan.css liest das Token). --content-pad-b, Toast-Abstand (--lift) und der Boden-Verlauf (halbe Ebenen-
+   Höhen, --scrim-fade = halbe Tab-Pille 30) rechnen über die Tokens mit. Die Polster-Regel trägt body.rest-visible, damit sie das Grundpolster von .rest-pill schlägt. */
+@media (max-width: 340px), (max-height: 700px) {
+  :root { --tabbar-h: 60px; --tabbar-gap: 10px; --float-gap: 12px; --rest-pill-h: 48px; --rest-ctl-h: 36px; --rest-close: 32px; --rest-time: var(--fs-row); }
+  .tab-scan .tab-circle { width: 52px; height: 52px; margin-top: -16px; }
+  .tab-scan .tab-circle > .icon { width: 24px; height: 24px; }
+  body.rest-visible .rest-pill { padding-left: calc((var(--rest-pill-h) - 36px) / 2); }   /* 36er-Ring bzw. -Haken mittig in der Kappe */
+}
+
+/* ---------- Toast (Negativ-Kachel, Tokens s. Card) ---------- */
+.toast-host { position: fixed; left: 0; right: 0; bottom: calc(var(--float-base) + var(--float-gap) + var(--lift, 0px)); z-index: 50; display: flex; justify-content: center; pointer-events: none; padding: 0 var(--page-pad); }
+/* Scanner: der Toast steht 12 px ÜBER der unteren Leiste (Zuletzt-Reihe + Auslöser bzw. Notizleiste) – nie auf bedienbaren Elementen.
+   ui.toast misst .scan-bottom und setzt --scan-bottom-h am Host (Beobachter, solange der Toast steht); ohne Messung gilt die typische Leistenhöhe. */
+body[data-view="scan"] .toast-host { bottom: calc(var(--scan-bottom-h, calc(var(--safe-b) + 112px)) + var(--float-step)); }
+/* 4-px-Ring in Grundfarbe vor dem Schatten (--shadow-toast, dunkel tiefer als --shadow-float): trennt den Toast in beiden Modi von jeder Fläche darunter –
+   2 px gingen über einer Hero-Kachel unter. Über einer Negativ-Kachel (gleiche Fläche wie er) wechselt er zusätzlich die Fläche (.on-hero, s. u.).
+   Radius = Kartenradius (24): eine Kartenfamilie mit Pausen-Pille (Kapsel) und Karten statt eines dritten, kleineren Radius */
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 14px; max-width: 520px; width: 100%; padding: 14px 16px; border-radius: var(--radius); font-size: var(--fs-body); font-weight: 600; box-shadow: 0 0 0 4px var(--bg), var(--shadow-toast); opacity: 0; transform: translateY(8px); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.toast.in { opacity: 1; transform: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), background-color var(--dur-fast), color var(--dur-fast); } /* Flächenwechsel (.on-hero) nur beim Scrollen weich – beim Erscheinen sitzt er sofort */
+.toast:not(.in) .toast-action { pointer-events: none; } /* beim Ein-/Ausblenden nicht tippbar: kein doppeltes Rückgängig (ui.js setzt beim Ausblenden zusätzlich inert) */
+.toast-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* nie mehr als zwei Zeilen */
+.toast-action { color: var(--cta-on-tile); font-size: var(--fs-body); font-weight: 700; padding: 6px 8px; margin: -6px -8px -6px 0; white-space: nowrap; }
+/* Über einer Negativ-Kachel (ui.toast → .toast.on-hero, auch beim Scrollen geprüft): dieselbe Fläche wie die Kachel darunter verschmolz mit ihr (dunkel Weiß
+   auf Weiß, hell Schwarz auf Schwarz – „Maschine wählen“ im Heute-Hero las sich angeschnitten) → Gegen-Fläche der Seite (--toast-alt: dunkel --surface-3,
+   hell --surface) mit Seiten-Tinte und Türkis-Text. Die Seiten-Tokens kommen per inherit zurück (der Negativ-Scope oben gilt für jeden Toast). Die
+   Rekord-Karte (Limette) bleibt, wie sie ist. */
+.toast.on-hero:not(.toast-record) {
+  --ink: inherit; --on-ink: inherit; --muted: inherit; --muted-strong: inherit;
+  --surface: inherit; --surface-on-bg: inherit; --surface-2: inherit; --surface-3: inherit; --hairline: inherit; --hairline-strong: inherit;
+  --cta-text: inherit; --accent-text: inherit; --accent-line: inherit; --segment-on: inherit; --fill-disabled: inherit; --ring-track: inherit; --ring-fill-accent: inherit;
+  background: var(--toast-alt); color: var(--ink);
+}
+.toast.on-hero:not(.toast-record) .toast-action { color: var(--cta-text); }
+/* Mehrzeilig (ui.toast mit eyebrow/sub → .toast-rich): Textspalte links (Eyebrow „GESPEICHERT“ · Hauptzeile „65 kg × 8“ groß · Sub = Nutzername einzeilig), Aktion rechts über alle Zeilen */
+.toast-rich { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "eyebrow action" "text action" "sub action"; column-gap: 14px; row-gap: 2px; align-items: center; }
+.toast-rich .toast-eyebrow { grid-area: eyebrow; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast-rich .toast-text { grid-area: text; display: block; font-size: var(--fs-row); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: ellipsis; }
+.toast-rich .toast-sub { grid-area: sub; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast-rich .toast-action { grid-area: action; align-self: center; }
+.toast-eyebrow { color: inherit; opacity: 0.7; }
+.toast-sub { color: inherit; opacity: 0.8; }
+/* Abzeichen-Zeile (toast({ badge: 'Level 4 erreicht' })): kleiner Limette-Ring + Versal-Label unter dem Text, z. B. Rekord + Level-Aufstieg in EINER Karte */
+.toast-rich.has-badge { grid-template-areas: "eyebrow action" "text action" "sub action" "badge action"; }
+.toast-badge { grid-area: badge; display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-top: 4px; white-space: nowrap; }
+.toast-badge .label { color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.toast-record .toast-badge .icon-ring { background: var(--on-accent); color: var(--accent); } /* Limette auf Limette → Ring in Tinte */
+/* Rekord-Karte (ui.toast({ kind: 'record' }), Twist §4): Limette überschreibt die Negativ-Kachel; einziger türkiser Rand-Glow der App, blendet in 2,5 s ein */
+.toast-record {
+  background: var(--accent); color: var(--on-accent); min-height: 72px; padding: 12px 16px;
+  --ink: var(--on-accent); --on-ink: var(--accent); --muted: rgba(29, 38, 5, 0.7); --muted-strong: var(--on-accent);
+  --surface: var(--accent); --surface-2: rgba(29, 38, 5, 0.12); --surface-3: rgba(29, 38, 5, 0.2); --hairline: rgba(29, 38, 5, 0.12); --hairline-strong: rgba(29, 38, 5, 0.24);
+  --cta-text: var(--on-accent); --cta-on-tile: var(--on-accent); --accent-text: var(--on-accent); --accent-line: inset 0 0 0 1.5px var(--accent-text);
+  box-shadow: 0 0 0 4px var(--bg), 0 0 0 4px transparent, 0 0 0 transparent, var(--shadow-toast); /* gleiche Schattenliste wie .in → der Glow wächst sauber heraus */
+}
+.toast-record .toast-text { font-size: var(--fs-row); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.toast-record .toast-sub { font-size: var(--fs-caption); line-height: 1.3; font-weight: 400; font-variant-numeric: tabular-nums; }
+.toast-record .toast-action { color: var(--on-accent); font-size: var(--fs-body); font-weight: 700; }
+.toast-record.in { box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--cta-soft), 0 0 24px var(--cta-soft), var(--shadow-toast); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow 2.5s var(--ease); } /* Ring zuerst, Glow außen daran; reduced-motion: global ohne Transition */
+
+/* ---------- Pausen-Pille (js/components/restTimer.js, in #layer, z-index 25 zwischen Tab-Pille 20 und Sheet-Backdrop 30) ----------
+   DOM: .rest-pill[.in|.rest-done|.no-pulse|.is-confirm|.is-accent|.hidden] > span.rest-pill-dial (svg.rest-pill-ring – ui.ring 36 px, stroke-dashoffset setzt JS
+   je Sekunde, KEINE CSS-Animation – + span.rest-pill-thumb: Bild der Pausen-Maschine 24 px rund) · span.icon-ring.accent.rest-pill-check (nur .rest-done) ·
+   span.icon-ring.rest-pill-confirm-icon (nur .is-confirm) · .rest-pill-text > .rest-pill-time („1:12“) + .rest-pill-sub (.rest-pill-machine „Latzug“ ·
+   .rest-pill-sep · .rest-pill-set „70 × 8“) · .rest-pill-msg > .rest-pill-msg-title + .rest-pill-msg-sub (nur .is-confirm) · button.rest-pill-again (Kapsel
+   „+ Satz“) · button.rest-pill-undo (nur .is-confirm) · button.icon-btn.rest-pill-close.
+   Grundform hier (Maße über --rest-pill-h, --rest-ctl-h, --rest-close, --rest-time; kompakt s. Stapel), Zustände/Ergänzungen in scan.css. EINE Fläche für alle
+   Zustände: Glas wie die Tab-Pille, laufend UND abgelaufen („Weiter!“, .rest-done) – dort ist nur der Haken-Ring Limette (= erledigt); einzig Rekord/Level/
+   Abzeichen (.is-accent) tragen den Limette-Verlauf. */
+.rest-pill {
+  position: fixed; left: var(--tabbar-inset); right: var(--tabbar-inset); bottom: calc(var(--float-base) + var(--float-gap) + var(--lift-pill, 0px)); height: var(--rest-pill-h); z-index: 25;
+  max-width: calc(560px - 2 * var(--tabbar-inset)); margin: 0 auto;
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 0 8px 0 10px;
+  border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 2px var(--bg), var(--shadow-float), inset 0 0 0 1px var(--hairline); pointer-events: auto; /* Ring in Grundfarbe (2 px: die Pille sitzt über dem deckenden Boden-Verlauf; der Toast darüber trägt 4 px) */
+  touch-action: none; /* Wisch nach unten verwirft (restTimer.js, Pointer Events) – kein Scroll-Wettstreit */
+  opacity: 0; transform: translateY(12px); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), background var(--dur), color var(--dur);
+}
+@supports (((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, #000 82%, transparent))) {
+  .rest-pill:not(.is-accent) { background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); } /* Material wie die Tab-Pille darunter und der kompakte Kopf (82 % + saturate 180 % + Blur 20) – laufend UND abgelaufen */
+}
+.rest-pill.in { opacity: 1; transform: none; }
+.rest-pill.hidden { display: none; }
+/* Scanner: Vollbild ohne Pille – die laufende Pause zeigt dort die Glas-Kapsel .scan-rest über der Zuletzt-Reihe (scan.js über restTimer.subscribe, scan.css);
+   unter offenen Sheets versteckt restTimer.js die Pille zusätzlich (.hidden) */
+body[data-view="scan"] .rest-pill { display: none; }
+body:not([data-view="heute"]):not([data-view="dex"]):not([data-view="dexDetail"]) .rest-pill.rest-done { display: none; } /* abgelaufene Pille („Weiter!“) nur im Trainingskontext; eine laufende Pause bleibt überall sichtbar */
+.rest-pill-ring { width: 36px; height: 36px; flex: none; overflow: visible; }
+.rest-pill-ring circle { fill: none; }
+.rest-pill-ring .ring-track { stroke: var(--surface-2); }
+.rest-pill-ring .ring-fill { stroke: var(--cta); stroke-linecap: round; transition: none; } /* Fortschritt = Türkis, Offset per JS (Sekunden-Tick, Zeitstempel) */
+.rest-pill-text { min-width: 0; font-size: var(--fs-body); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rest-pill-again { position: relative; display: inline-flex; align-items: center; justify-content: center; height: var(--rest-ctl-h); padding: 0 14px; border-radius: var(--radius-pill); background: var(--cta); color: var(--on-cta); font-size: var(--fs-body); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; transition: transform var(--dur-fast) var(--ease), opacity var(--dur); } /* „+ Satz“ = Türkis (Aktion) */
+.rest-pill > button.rest-pill-again::after { content: ""; position: absolute; left: 0; right: 0; top: calc((var(--rest-ctl-h) - 44px) / 2); bottom: calc((var(--rest-ctl-h) - 44px) / 2); } /* 44 px Trefferfläche bei 40 wie bei 36 px Höhe (40 → je −2 px, kompakt 36 → je −4 px) */
+.rest-pill-again:active:not(:disabled) { transform: scale(0.97); }
+.icon-btn.rest-pill-close { width: var(--rest-close); height: var(--rest-close); }
+.icon-btn.rest-pill-close::after { inset: calc((var(--rest-close) - 44px) / 2); } /* 44 px Trefferfläche (36 → −4, kompakt 32 → −6; .icon-btn::after gäbe nur +4) */
+/* Abgelaufen („Weiter!“, .rest-done): KEINE eigene Fläche – die Pille bleibt Glas wie während der Pause; den Zustand trägt der Limette-Haken (scan.css:
+   .rest-pill-check statt des Rings, 3 Pulse beim Ablauf; „+ Satz“ bleibt die Türkis-Kapsel ohne Ring oder Schein). */
 
 /* ---------- Dialog ---------- */
-.dialog-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--shade); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; transition: opacity 180ms; touch-action: none; }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--shade); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; transition: opacity var(--dur); touch-action: none; }
 .dialog-backdrop.in { opacity: 1; }
-.dialog { width: 100%; max-width: 320px; background: var(--surface); border-radius: 18px; padding: 20px 20px 12px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
-.dialog-title { font-size: 17px; font-weight: 600; }
-.dialog-text { font-size: 15px; color: var(--muted); }
+.dialog { width: 100%; max-width: 320px; background: var(--surface); border-radius: var(--radius); padding: 22px 20px 14px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+.dialog-title { font-size: var(--fs-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; } /* = .title */
+.dialog-text { font-size: var(--fs-body); color: var(--muted); }
 .dialog-actions { display: flex; gap: 8px; margin-top: 8px; }
-.dialog-btn { flex: 1; min-height: 44px; border-radius: 12px; background: var(--surface-2); font-size: 17px; }
-.dialog-btn.strong, .dialog-btn.danger { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.dialog-btn { flex: 1; min-height: 48px; border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--fs-row); font-weight: 600; transition: transform var(--dur-fast) var(--ease); }
+.dialog-btn:active { transform: scale(0.97); }
+.dialog-btn.strong, .dialog-btn.danger { background: var(--ink); color: var(--on-ink); font-weight: 700; } /* Löschen = Tinte-schwer, nie rot */
 
 /* ---------- Stepper ---------- */
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .stepper-btn { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; color: var(--ink); flex: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.stepper-btn::before { content: ""; position: absolute; width: 44px; height: 44px; border-radius: 22px; background: var(--surface-2); z-index: -1; }
+.stepper-btn::before { content: ""; position: absolute; width: 44px; height: 44px; border-radius: 22px; background: var(--surface-2); z-index: -1; transition: background var(--dur-fast); }
 .stepper-btn { position: relative; z-index: 0; }
-.stepper-btn:active:not(:disabled)::before { background: var(--hairline-strong); }
+.stepper-btn:active:not(:disabled)::before { background: var(--surface-3); }
+.stepper-btn:disabled { opacity: 0.35; } /* am Limit */
 .stepper-mid { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.stepper-value { font-size: 40px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.05; color: var(--ink); padding: 2px 10px; border-radius: 10px; max-width: 100%; }
+.stepper-value { font-size: var(--fs-num); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); padding: 2px 10px; border-radius: var(--radius-xs); max-width: 100%; } /* = Kachelzahl (40/900) */
 .stepper-value:active { background: var(--surface-2); }
-.stepper-md .stepper-value { font-size: 32px; }
-.stepper-sm .stepper-value { font-size: 24px; }
+.stepper-md .stepper-value { font-size: min(var(--fs-num-lg), var(--fs-num)); }
+.stepper-sm .stepper-value { font-size: var(--fs-sheet); font-weight: 900; }
 .stepper-sm .stepper-btn { width: 44px; height: 44px; }
 .stepper-sm .stepper-btn::before { width: 36px; height: 36px; }
-.stepper-unit { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.stepper-step { font-size: 12px; color: var(--muted-strong); padding: 4px 8px; border-radius: 8px; background: var(--surface-2); margin-top: 4px; min-height: 28px; position: relative; }
-.stepper-step::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; } /* 44 px Trefferfläche */
+/* stepper({ size: 'xl' }): die EINE Zahl eines fast leeren Sheets (Gewicht eintragen, Menge) so groß wie der Gewicht-Hero (60/900, ≤ 360 px 44/40 über
+   --fs-value-xl) mit kleiner Einheit 24 (≤ 360 px 20) – Sheet und Hero zeigen denselben Wert in derselben Größe */
+.stepper-xl .stepper-value { font-size: var(--fs-value-xl); line-height: 1; letter-spacing: -0.045em; font-stretch: condensed; }
+.stepper-xl .stepper-value > .stepper-unit { font-size: var(--fs-sheet); }
+@media (max-width: 360px) { .stepper-xl .stepper-value > .stepper-unit { font-size: var(--fs-title); } }
+.stepper-unit { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 3px; } /* = .label */
+/* stepper({ unitInline: true }): Einheit IN der Zahl-Taste direkt an der Zahl („81,1 kg“, „250 g“, wie .stat-unit) statt als Versal-Zeile darunter */
+.stepper-value > .stepper-unit { display: inline; margin: 0 0 0 0.25em; font-size: var(--fs-row); line-height: 1; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted-strong); font-stretch: normal; white-space: nowrap; } /* Abstand wie .stat-unit */
+.stepper-md .stepper-value > .stepper-unit { font-size: var(--fs-body); }
+.stepper-sm .stepper-value > .stepper-unit { font-size: var(--fs-caption); }
+.stepper-value-num { white-space: nowrap; }
+/* stepper({ head: true }): Titel als Eyebrow über der Zahl (Satzschreibung 13/600 wie .stat-label) */
+.stepper-head { font-size: var(--fs-caption); line-height: 1.2; font-weight: 600; color: var(--ink); opacity: 0.8; text-align: center; margin-bottom: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Schrittweite (stepOptions) als kleines Tag NEBEN der Einheit (.stepper-foot = Einheit + Tag, gleiche Höhe wie eine Einheit allein → Nachbar-Stepper bleiben auf einer Linie) */
+.stepper-foot { display: flex; align-items: center; gap: 6px; min-height: 18px; margin-top: 3px; }
+.stepper-foot .stepper-unit { margin-top: 0; }
+.stepper-step { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.04em; color: var(--muted-strong); padding: 2px 6px; border-radius: 6px; background: var(--surface-2); position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background var(--dur-fast); }
+.stepper-step:active { background: var(--surface-3); }
+.stepper-step::after { content: ''; position: absolute; left: -6px; right: -6px; top: -14px; bottom: -14px; } /* 44 px Trefferfläche */
 .stepper.disabled .stepper-value { color: var(--muted); }
-.stepper-label { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: -4px; }
+.stepper-label { font-size: var(--fs-caption); font-weight: 600; color: var(--muted); text-align: center; margin-bottom: -4px; }
+
+/* ---------- Wert-Kacheln (ui.stepperTiles: Satz-Sheet, „Satz ändern“; Referenz 2) ----------
+   Raster 1,2 : 1 (Gewicht braucht „102,5“), .stack übereinander. Kachel --surface-2 in DREI Zeilen: Kopf (Eyebrow-Titel + Schritt-Tag als helle Pille) ·
+   Zahl über die volle Kachelbreite, mittig · darunter − und + als zwei gleich breite Kapseln (--h-ctl 40 px, Segment-Weiß --segment-on + --shadow-segment wie ein
+   gewähltes Segment, Glyphe 20 px, Trefferfläche 44 px). Die Knöpfe stehen nicht mehr neben der Zahl → EINE Zahlgröße für jede Maschine und beide Sheets:
+   --fs-value 52 – die Zahl ist das Bild des Sheets wie der Timer in Referenz 2 (≤ 360 px 40, auch bei 320 px über das Token; „102,5“ gemessen ≈ 122 px in
+   145 px Textbreite bei 375 px, ≈ 95 px in 115 px bei 320 px; das Satz-Sheet bleibt bei 320 × 640 ohne Scrollen, ≈ 515 von 544 px).
+   Reines CSS über dem Stepper-DOM (.stepper > − · .stepper-mid · +): .stepper wird zum Raster, die Kinder ordnen sich über grid-area. .is-long/.is-xlong
+   setzt stepperTiles weiter (longAt/xlongAt bleiben gültig), sie verkleinern nichts mehr. */
+.stepper-tiles { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
+.stepper-tiles.stack { grid-template-columns: minmax(0, 1fr); }
+.stepper-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.stepper-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; padding: 0 2px; }
+.stepper-tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* Schrift: .eyebrow (13/600) wie .stat-label */
+.stepper-tile-head .stepper-step { flex: none; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--segment-on); box-shadow: var(--shadow-segment); color: var(--ink); }
+.stepper-tile-head .stepper-step:active { background: var(--surface-3); box-shadow: none; }
+.stepper-tile .stepper-foot, .stepper-tile .stepper-unit { display: none; } /* die Einheit steht im Kachelkopf */
+.stepper-tile .stepper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "val val" "dec inc"; align-items: center; column-gap: 8px; row-gap: 6px; }
+.stepper-tile .stepper-mid { grid-area: val; min-width: 0; }
+.stepper-tile .stepper-btn[aria-label="weniger"] { grid-area: dec; }
+.stepper-tile .stepper-btn[aria-label="mehr"] { grid-area: inc; }
+.stepper-tile .stepper-btn { width: auto; min-width: 0; height: var(--h-ctl); border-radius: var(--radius-pill); }
+.stepper-tile .stepper-btn::before { inset: 0; width: auto; height: auto; border-radius: var(--radius-pill); background: var(--segment-on); box-shadow: var(--shadow-segment); }
+.stepper-tile .stepper-btn:active:not(:disabled)::before { background: var(--surface-3); box-shadow: none; }
+.stepper-tile .stepper-btn::after { content: ""; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; } /* 44 px Trefferfläche (6 px Luft zur Zahl, 8 px zwischen den Kapseln: keine Überlappung) */
+.stepper-tile .stepper-value { font-size: var(--fs-value); line-height: 1; font-weight: 900; letter-spacing: -0.05em; font-stretch: condensed; padding: 0 6px; border-radius: var(--radius-xs); white-space: nowrap; } /* EINE Größe, auch mit .is-long/.is-xlong */
+.stepper-tile .stepper-value:active { background: var(--surface-3); }
 
 /* ---------- Chips ---------- */
 .chips { display: flex; gap: 8px; }
-.chips-scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 0; margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+.chips-scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px var(--page-pad); margin: 0 calc(-1 * var(--page-pad)); } /* Rand-Überlauf = Seitenabstand */
 .chips-scroll::-webkit-scrollbar { display: none; }
+/* Waagerechte Chip-Reihen laufen am Rand weich aus (Maske) statt hart angeschnitten – auch .sset-context (Satz-Sheet) */
+.chips-scroll, .sset-context { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent); }
 .sheet-body .chips-scroll { margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+.card .chips-scroll { margin: 0 calc(-1 * var(--inset)); padding-left: var(--inset); padding-right: var(--inset); } /* alle Karten (.tight, .hero) mit --inset – steht danach: gilt auch für eine Karte im Sheet */
 .chips-wrap { flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--hairline-strong); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; flex: none; }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-.chips-accent .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.chip-sub { font-size: 11px; opacity: 0.7; }
-.chip.chip-action { border-style: dashed; }
+/* chips({ fit: true }): Umbruch-Reihe für Karten – Chips füllen jede Zeile gleichmäßig (kein Rand-Überlauf, keine Maske, kein ausgefranstes Zeilenende) */
+.chips-fit { flex-wrap: wrap; }
+.chips-fit > .chip { flex: 1 0 auto; justify-content: center; }
+.chip { position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--h-chip); padding: 0 14px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink); font-size: var(--fs-body); font-weight: 600; white-space: nowrap; flex: none; box-shadow: inset 0 0 0 1.5px var(--hairline-strong); transition: background var(--dur), color var(--dur), box-shadow var(--dur), transform var(--dur-fast) var(--ease); }
+.chip::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; } /* 44 px Trefferfläche bei 34 px Chip */
+.chips-scroll > .chip::after { top: -2px; bottom: -2px; } /* im Scrollbereich nur bis an sein 2-px-Polster – sonst entstünde ein senkrechter Mini-Scroll */
+.chip > .icon { width: 16px; height: 16px; } /* ui.chips rendert icon() direkt im Chip */
+.chip:active:not(:disabled) { transform: scale(0.96); }
+.chip[aria-pressed="true"] { background: var(--cta); color: var(--on-cta); box-shadow: none; } /* gewählt = Türkis */
+.chips-accent .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); } /* Fakt-Markierung (Trainingsart des Tages) = Limette */
+/* Einzel-Chip „erledigt/erreicht“ (eben gespeicherter Satz, „geschafft“) = Limette – auch gedrückt; chips({ accent }) bleibt die Variante für gewählte Chips einer Reihe */
+.chip.accent { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.chip.accent .tag.accent { background: var(--on-accent); color: var(--accent); } /* PR-Tag auf Limette: in Tinte */
+.chip-sub { font-size: var(--fs-caption); line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted-strong); font-variant-numeric: tabular-nums; } /* Zusatz („Brust 3“, „Banane 120 g“, Gericht „Vollkornbrot ≈ 445 kcal“ – format.recentLabel, Kern ohne „…“) in Satzschreibung 13/600 – die einzige Regel dafür (.food-chip-amt in food.js ist nur ein Haken ohne eigene Regel) */
+/* Rundes Mini-Foto (20 px) vor dem Namen eines Zuletzt-Gerichts mit Foto (format.recentLabel → photo) */
+.chip > .chip-photo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; margin-left: -6px; background: var(--surface-2); }
+.chip[aria-pressed="true"] .chip-sub, .chip.accent .chip-sub { color: inherit; opacity: 0.75; }
+.chip.chip-action { color: var(--cta-text); } /* „Sortieren“, „Foto“, „Barcode“: solider Umriss wie jeder Chip, Text/Icon Türkis = Aktion */
+.chip.chip-action.chip-dashed { box-shadow: none; border: 1.5px dashed var(--hairline-strong); } /* nur Platzhalter für Neues („+ Bestandteil“) */
 
 /* ---------- Segmented ---------- */
-.segmented { display: flex; padding: 2px; background: var(--surface-2); border-radius: 10px; }
-.segment { flex: 1; height: 32px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted-strong); }
-.segment[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.segmented { display: flex; padding: 3px; background: var(--surface-2); border-radius: var(--radius-pill); }
+.segment { flex: 1; min-width: 0; height: calc(var(--h-ctl) - 6px); padding: 0 6px; border-radius: var(--radius-pill); font-size: var(--fs-body); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background var(--dur), color var(--dur), box-shadow var(--dur); }
+.segment[aria-selected="true"], .segment[aria-pressed="true"] { background: var(--segment-on); color: var(--ink); font-weight: 700; box-shadow: var(--shadow-segment); } /* klar gefüllt wie iOS: Hell Weiß, Dunkel #4a4a52 (vorher --surface-3 auf --surface-2 ≈ 1,1:1); auf der Negativ-Kachel --tile-segment-on */
+.scan .segmented { background: rgba(255, 255, 255, 0.14); }
+.scan .segment { color: rgba(255, 255, 255, 0.8); }
+.scan .segment[aria-selected="true"], .scan .segment[aria-pressed="true"] { background: #ffffff; color: #0b0b0c; box-shadow: none; }
 
-/* ---------- Goal bar ---------- */
-.goalbar { display: flex; flex-direction: column; gap: 6px; }
-.goalbar-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
-.goalbar.small .goalbar-row { font-size: 13px; }
-.goalbar-label { font-weight: 500; }
-.goalbar-nums { color: var(--muted-strong); }
-.goalbar-track { height: 4px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
-.goalbar-fill { height: 100%; border-radius: 2px; background: var(--ink); opacity: 0.6; transition: width 300ms var(--ease); }
-.goalbar.reached .goalbar-fill { background: var(--accent); opacity: 1; }
-.goalbar.reached .goalbar-check { color: var(--accent); font-weight: 700; }
-.track { height: 4px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
-.track > .fill { height: 100%; background: var(--ink); opacity: 0.6; transition: width 300ms var(--ease); }
-.track > .fill.accent { background: var(--accent); opacity: 1; }
-.level-bar { height: 2px; }
+/* ---------- Zielbalken / Track ---------- */
+.goalbar { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.goalbar-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.goalbar-label { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); } /* = .label */
+.goalbar-nums { font-size: var(--fs-body); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.goalbar.small .goalbar-nums { font-size: var(--fs-caption); }
+.goalbar-track { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.goalbar-fill { height: 100%; border-radius: 3px; background: var(--cta); transition: width var(--dur-slow) var(--ease); } /* laufend = Türkis */
+.goalbar.reached .goalbar-fill { background: var(--accent); } /* erreicht = Limette */
+.goalbar.reached .goalbar-check { color: var(--accent-text); font-weight: 700; }
+.goalbar.over .goalbar-fill { background: var(--muted-strong); } /* drüber (stats.goalState 'over'): voller Balken neutral – nie Limette, nie rot */
+.goalbar.over .goalbar-over { color: var(--muted-strong); font-weight: 600; }
+/* Pille am Füllende (goalBar({ pill: true }) → .goalbar.has-pill): direktes Kind von .goalbar (nicht im Track), Position über --pct (ui.js setzt style="--pct: 62%") */
+.goalbar.has-pill, .goalbar:has(> .goalbar-pill) { padding-top: 28px; }
+.goalbar-pill { position: absolute; top: 0; left: clamp(0px, calc(var(--pct, 0%) - 38px), calc(100% - 76px)); min-width: 76px; height: var(--h-tag); padding: 0 8px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); font-size: var(--fs-caption); line-height: var(--h-tag); font-weight: 700; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; transition: left var(--dur-slow) var(--ease); }
+.track { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.track > .fill { height: 100%; border-radius: 3px; background: var(--cta); transition: width var(--dur-slow) var(--ease); }
+.track > .fill.accent { background: var(--accent); }
+.track > .fill.over { background: var(--muted-strong); } /* über dem Ziel: neutral (wie .food-macro-bar .fill.over) */
+.level-bar { height: 3px; }
 
-/* ---------- Stat tiles ---------- */
-.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.stat-tile { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.stat-label { font-size: 13px; color: var(--muted); }
-.stat-value { font-size: 22px; font-weight: 600; letter-spacing: -0.2px; }
-.stat-sub { font-size: 12px; color: var(--muted); }
+/* ---------- Stat-Kacheln (statTile: div oder button) ----------
+   Aufbau wie Referenz 2 (DIARY/PROFILE): Eyebrow in Satzschreibung oben („Kalorien“, „e1RM“ 13/600), RIESIGE Zahl (40/900 ≈ 5 × Versalhöhe der Unterzeile)
+   mit kleiner Einheit, darunter genau EINE winzige Versal-Unterzeile („VON 2.400“). Innenabstand --inset wie jede Fläche, Lücken 12 px.
+   Werte einer Reihe stehen immer auf einer Linie: Unterzeile einzeilig (Ellipse), fehlende Unterzeile wird als Platz reserviert, ein Balken liegt im unteren Polster aller Kacheln der Gruppe.
+   Ziel-Zustand (stats.goalState → statTile({ state }) / goalBar({ state }), EINE Regel für Heute, Essen und Sheets): 'reached' = Limette EINMAL je Kachel –
+   mit Glyphe wird die Glyphe oben rechts --accent-text und poppt einmal (mit Balken trägt zusätzlich der Balken die Limette) – kein ✓-Ring daneben oder an
+   ihrer Stelle; nur eine Kachel OHNE Glyphe zeigt dort den ✓-Ring. 'over' = voller Balken in --muted-strong, kein ✓, Unterzeile in --muted-strong mit EINER Form
+   „+90 KCAL ÜBER“ / „+44 G ÜBER“ (ui.overSub) – nie Limette, nie rot.
+   Kalorien: erreicht im Korridor 95–105 %, darüber 'over' · Protein (Mindestziel): erreicht ab 100 %, nie 'over' · KH/Fett (Obergrenzen): 'over' über 100 %.
+   Einheiten (ui.subValue/subUnit → span.sub-unit): klein NUR an der großen Zahl (.stat-unit); in der Versal-Unterzeile laufen sie versal und gesperrt mit
+   („VON 2.400 KCAL“, „355 KCAL ÜBRIG“, „NOCH 3,1 KG“, „3,0 T JE TRAINING“, „−1,0 KG IN 30 TAGEN“); Bezugswerte dürfen ohne Einheit stehen („ZIEL 78,0“). */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat-grid.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.stat-tile { position: relative; width: 100%; min-height: 96px; background: var(--surface-2); border-radius: var(--radius-sm); padding: var(--inset); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; color: var(--ink); text-align: left; transition: transform var(--dur-fast) var(--ease), background var(--dur); }
+.page > .stat-grid > .stat-tile, .page > .stat-tile { background: var(--surface-on-bg); border-radius: var(--radius); } /* direkt auf der Seite (Heute, Gewicht, Dex-Detail, Profil): Kartenebene = Kartenfläche UND Kartenradius (24) wie die Karten daneben; in Karten/Sheets bleiben --surface-2 und 16 (konzentrisch 24 → 16) */
+.stat-grid:has(> .stat-tile > .stat-bar) > .stat-tile { padding-bottom: 29px; } /* Gruppe mit Balken: 14 px Balkenabstand + 5 px Balken + 10 px Luft – in allen Kacheln, damit die Werte gleich hoch stehen */
+button.stat-tile:active:not(:disabled), .stat-tile.tappable:active { transform: scale(0.98); }
+.stat-label { font-size: var(--fs-caption); line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); opacity: 0.8; } /* = .eyebrow (schlägt .label) */
+/* Platz rechts nur, wenn oben rechts wirklich ein Icon oder der ✓-Ring sitzt (statTile setzt .has-mark; :has deckt nachträglich eingesetzte Icons ab) */
+.stat-tile.has-mark > .stat-label { padding-right: 28px; }
+.stat-tile:has(> .stat-icon, > .stat-check) > .stat-label { padding-right: 28px; }
+.stat-icon, .stat-check { position: absolute; right: 14px; top: 14px; }
+.stat-icon { color: var(--muted); }
+.stat-tile.reached > .stat-icon, .stat-icon.is-reached { color: var(--accent-text); } /* erreicht mit Glyphe: die Glyphe in Limette-Tinte statt eines ✓-Rings (in .hero automatisch --accent-on-tile; .is-reached + .pop setzt statTile) */
+.stat-check { animation: pop var(--dur-slow) var(--ease); }
+.stat-value { margin-top: auto; max-width: 100%; font-size: var(--fs-num); line-height: 1; font-weight: 900; letter-spacing: -0.045em; font-stretch: condensed; font-variant-numeric: tabular-nums; white-space: nowrap; --unit: var(--fs-row); } /* Kachelzahl 40/900 (≤ 360 px 30, ≤ 340 px 28 über das Token); --unit = Größe der Einheit dazu */
+.card .stat-value, .sheet .stat-value { font-size: min(var(--fs-num-lg), var(--fs-num)); --unit: var(--fs-body); } /* Kacheln IN Karten/Sheets (Monatsbilanz, Werte-Kacheln) sind schmaler: 34 */
+.stat-grid.grid-3 .stat-value { font-size: min(var(--fs-num-sm), var(--fs-num)); --unit: var(--fs-caption); } /* dreispaltig: 28 */
+/* Lange Werte („2.400 kcal“, „1.240 min“ – statTile setzt .is-long nach geschätzter Breite, auch statTile({ long: true })): die GANZE Reihe eine Stufe
+   kleiner, damit sie eine Größe behält – Seite 34, Karte/Sheet 28. Auf schmalen Telefonen ist die Kachelzahl ohnehin kleiner (Token 30/28).
+   Dreispaltige Raster (.grid-3) bemessen ihre Views selbst (Profil: .settings-stats.is-long, Gewicht dreispaltig) – dort greift .is-long nicht. */
+.page > .stat-tile.is-long > .stat-value { font-size: min(var(--fs-num-lg), var(--fs-num)); --unit: var(--fs-body); }
+.card > .stat-tile.is-long > .stat-value, .sheet-body > .stat-tile.is-long > .stat-value { font-size: min(var(--fs-num-sm), var(--fs-num)); --unit: var(--fs-caption); }
+.stat-grid:not(.grid-3):has(> .stat-tile.is-long) > .stat-tile > .stat-value { font-size: min(var(--fs-num-lg), var(--fs-num)); --unit: var(--fs-body); }
+.card .stat-grid:not(.grid-3):has(> .stat-tile.is-long) > .stat-tile > .stat-value { font-size: min(var(--fs-num-sm), var(--fs-num)); --unit: var(--fs-caption); }
+.sheet .stat-grid:not(.grid-3):has(> .stat-tile.is-long) > .stat-tile > .stat-value { font-size: min(var(--fs-num-sm), var(--fs-num)); --unit: var(--fs-caption); }
+.stat-grid:has(> .stat-tile > .stat-sub) > .stat-tile:not(:has(> .stat-sub)) > .stat-value { margin-bottom: 15px; } /* Kachel ohne Unterzeile neben Kacheln mit: Wert bleibt auf der gemeinsamen Linie (13 px Zeile + 2 px) */
+/* Einheit genau EINMAL, direkt an der Zahl („80 g“, „81,1 kg“, „2.400 kcal“ – Vorschau „48g“): fett, eng (2 px), --muted-strong; die Versal-Unterzeile
+   wiederholt sie nie. In der Kachelzahl folgt sie der Zahl in festen Stufen der Schriftreihe (--unit: 40 → 17 · 34 → 15 · 28/30 → 13 px, keine Zwischengrößen);
+   neben/in den Zahlklassen ebenso (60 → 24 · 34 → 15 · 24 → 13). */
+.stat-unit { font-size: var(--fs-body); font-weight: 700; letter-spacing: 0; font-stretch: normal; margin-left: 0.25em; color: var(--muted-strong); } /* Abstand relativ zur Einheit (15 → 3,75 px, 17 → 4,25, 20 → 5) – „105 g“, nicht „105g“; auf der Negativ-Kachel automatisch --on-tile-muted */
+.stat-value > .stat-unit { font-size: var(--unit, var(--fs-row)); }
+@media (max-width: 360px) { .stat-value > .stat-unit { font-size: var(--fs-caption); } } /* Kachelzahl dort höchstens 30 px */
+.number-xl + .stat-unit, .number-xl > .stat-unit { font-size: var(--fs-sheet); }
+.number-lg + .stat-unit, .number-lg > .stat-unit { font-size: var(--fs-body); }
+.number-md + .stat-unit, .number-md:not(.stat-value) > .stat-unit { font-size: var(--fs-caption); }
+.stat-sub { max-width: 100%; font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* einzige winzige Versal-Zeile der Kachel, Deckung .6, nie zweizeilig */
+.stat-bar { position: absolute; left: var(--inset); right: var(--inset); bottom: 14px; width: auto; height: 5px; margin: 0; border-radius: 3px; background: var(--surface-3); overflow: hidden; } /* im unteren Polster (s. padding-bottom 29 px); Track surface-3, weil die Kachel selbst surface-2 ist (in .hero = Tile-Track) */
+.stat-bar > * { display: block; height: 100%; border-radius: 3px; background: var(--cta); transition: width var(--dur-slow) var(--ease); }
+.stat-tile.reached .stat-bar > * { background: var(--accent); } /* Ziel erreicht */
+.stat-tile.over .stat-bar > * { background: var(--muted-strong); } /* über dem Ziel: voller Balken neutral */
+.stat-tile.over > .stat-sub { color: var(--muted-strong); opacity: 1; }
+.stat-tile.hero { min-height: 118px; } /* Zahl wie jede Kachel (40/900): die Negativ-Kachel hebt durch ihre Fläche hervor, nicht durch Größe */
 
-/* ---------- Rows ---------- */
-.row { position: relative; overflow: hidden; border-radius: 10px; }
-.row + .row { border-top: 1px solid var(--hairline); border-radius: 0; }
-.row-inner { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; background: var(--surface); transition: transform 180ms var(--ease); touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.row.tappable .row-inner:active { background: var(--surface-2); }
+/* ---------- Zeilen / Listen ---------- */
+.row { position: relative; overflow: hidden; border-radius: var(--radius-xs); }
+.row + .row { border-radius: 0; }
+/* Trennlinie ab der Textkante wie in iOS-Listen (listRow setzt --row-indent = Thumb/Icon-Ring + 12 px; ohne führendes Bild volle Breite) */
+.row + .row::before { content: ""; position: absolute; z-index: 2; top: 0; left: var(--row-indent, 0px); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }
+.row-inner { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; background: var(--surface); transition: transform var(--dur) var(--ease), background var(--dur-fast); touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.row.tappable .row-inner:active { background: var(--surface-2); } /* kein Scale: würde den Lösch-Knopf dahinter am Rand freilegen */
 .row-text { flex: 1; min-width: 0; }
-.row-title { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-meta { font-size: 13px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-right { font-size: 15px; color: var(--muted-strong); text-align: right; flex: none; }
+/* Titel + Tag: nur der Name kürzt („Rudern sitz…“), das Tag (PR) bleibt immer sichtbar – auch bei 320 px */
+.row-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-row); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* white-space erbt (Views mit zweizeiligem Titel setzen normal am .row-title) */
+.row-title > .tag { flex: none; margin-left: 0; }
+.row-meta { font-size: var(--fs-body); color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-meta > .tag { margin-left: 0; } /* PR-Tag in der Maschinenzeile (ui.machineMeta: „2 Sätze · PR 172,5 × 8“) steht im Satzfluss */
+.row-right { font-size: var(--fs-body); color: var(--muted-strong); text-align: right; flex: none; font-variant-numeric: tabular-nums; }
 .row-chev { color: var(--muted); flex: none; margin-left: -4px; }
-.row-delete { position: absolute; top: 0; bottom: 0; right: 0; width: 88px; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-.row.swiping .row-inner { border-radius: 10px; }
+.row-delete { position: absolute; top: 0; bottom: 0; right: 0; width: 88px; background: var(--ink); color: var(--on-ink); font-weight: 700; font-size: var(--fs-body); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; } /* Wisch-Enthüllung: Tinte, nie rot */
+.row.swiping .row-inner { border-radius: var(--radius-xs); }
 .list { display: flex; flex-direction: column; }
 .list .row-inner { padding-left: 0; }
 
-/* ---------- Thumb ---------- */
+/* ---------- Thumb (Radius setzt ui.thumb inline: 44 → 12, 64 → 16) ---------- */
 .thumb { object-fit: cover; flex: none; background: var(--surface-2); }
-.thumb-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.thumb-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); background: var(--surface-2); }
 
-/* ---------- Empty ---------- */
-.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 28px 16px; color: var(--muted); }
-.empty.dashed { border: 1.5px dashed var(--hairline-strong); border-radius: var(--radius); }
-.empty-icon { color: var(--muted); }
-.empty-title { font-size: 17px; font-weight: 600; color: var(--ink); }
-.empty-text { font-size: 15px; max-width: 320px; }
+/* ---------- Leerzustand ---------- */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 32px 20px; color: var(--muted); border-radius: var(--radius); }
+.empty.dashed { border: 1.5px dashed var(--hairline-strong); }
+.empty-icon { color: var(--muted); } /* alt: nacktes Icon; neu: iconRing(icon, { size: 56, kind: 'cta' }) → .icon-ring.cta gewinnt */
+.empty-title { font-size: var(--fs-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); } /* = .title */
+.empty-text { font-size: var(--fs-body); max-width: 320px; }
 .empty .btn { margin-top: 8px; }
 
-/* ---------- Settings rows / switch ---------- */
-.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 0; }
-.setting-row + .setting-row { border-top: 1px solid var(--hairline); }
-.setting-label { font-size: 17px; }
-.setting-sub { font-size: 13px; color: var(--muted); }
-.setting-value { display: flex; align-items: center; gap: 2px; color: var(--muted-strong); font-size: 17px; }
+/* ---------- Einstellungszeilen / Switch ---------- */
+.setting-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 0; }
+/* Trennlinie ab der Textkante: mit führendem Icon-Ring (36 px + 12) eingerückt wie iOS-Einstellungen – auch bei Zeilen mit Kopf (Icon im ersten Kind) */
+.setting-row + .setting-row::before { content: ""; position: absolute; top: 0; left: var(--row-indent, 0px); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }
+.setting-row:has(> .icon-ring:first-child), .setting-row:has(> :first-child > .icon-ring:first-child) { --row-indent: 48px; }
+.setting-row.tappable { transition: opacity var(--dur-fast); }
+.setting-row.tappable:active { opacity: 0.55; } /* tippbare Zeile dimmt beim Druck (iOS) – Kern statt View-CSS */
+.setting-icon { flex: none; } /* optionaler iconRing links */
+.setting-text { flex: 1; min-width: 0; }
+.setting-label { font-size: var(--fs-row); }
+.setting-sub { font-size: var(--fs-caption); color: var(--muted); }
+.setting-value { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-row); }
+.setting-value > .row-chev { margin-left: 0; } /* „Heute ›“ mit 6 px Luft statt des Listen-Ausgleichs (−4 px), der den Pfeil an den Wert klebte */
 .switch { position: relative; display: inline-block; width: 51px; height: 31px; flex: none; }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-.switch-track { position: absolute; inset: 0; border-radius: 16px; background: var(--hairline-strong); transition: background 180ms; }
-.switch-knob { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 180ms var(--ease); }
-.switch input:checked + .switch-track { background: var(--ink); }
+.switch-track { position: absolute; inset: 0; border-radius: 16px; background: var(--surface-3); transition: background var(--dur); }
+.switch-knob { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform var(--dur) var(--ease); }
+.switch input:checked + .switch-track { background: var(--cta); } /* an = Türkis */
 .switch input:checked + .switch-track .switch-knob { transform: translateX(20px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--cta); outline-offset: 2px; }
 
-/* ---------- Day boxes (Wochenstreifen + Kalender) ---------- */
-.daybox { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--hairline-strong); font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface); position: relative; }
-.daybox.trained { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.daybox.today { box-shadow: 0 0 0 2px var(--ink); }
-.daybox.future { border-color: var(--hairline); color: var(--hairline-strong); }
-.daybox.pop { animation: pop 250ms var(--ease); }
-@keyframes pop { 0% { transform: scale(0.9); } 100% { transform: scale(1); } }
-.daybox-lg { width: 100%; aspect-ratio: 1; height: auto; min-width: 0; border-radius: 10px; font-size: 12px; }
+/* ---------- Datumsleiste (ui.dateStrip: .datestrip > button.datestrip-day[.trained|.today|.future|.pop]) ---------- */
+.datestrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.datestrip-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 58px; min-width: 0; padding: 0; border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); transition: transform var(--dur-fast) var(--ease), background var(--dur), color var(--dur); }
+.datestrip-day .label, .datestrip-wd { color: var(--muted); } /* Wochentag (ui.js: span.label.datestrip-wd) – auch an trainierten Tagen */
+.datestrip-num { font-size: var(--fs-caption); line-height: 1; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; } /* Tag bzw. Trainingscode/Punkt */
+/* Trainiert = Kürzel in Limette-TINTE (900) auf derselben ruhigen Tagesfläche wie jeder vergangene Tag (seit Runde 8 der Kern-Standard, vorher nur auf Heute):
+   eine volle Limette-Kachel je Tag färbte die halbe Leiste gelbgrün und konkurrierte mit dem Heute-Ring; „PU“ in Limette gegen „22“ in Tinte trennt
+   trainiert/untrainiert. Volle Limette tragen oben Serien-Pille und erreichter Wochenring, im Kalender die Monatskästchen (.daybox). */
+.datestrip-day.trained { background: var(--surface); color: var(--ink); }
+.datestrip-day.trained .datestrip-num { color: var(--accent-text); font-weight: 900; } /* Gewichtsreihe 400/600/700/900 */
+/* Heute = türkiser AUSSENring mit Lücke in der Grundfläche (--ring-gap: --bg auf der Seite, --surface in Karten und Sheets) – Ring und Tagesfläche bleiben getrennt */
+.datestrip-day.today { box-shadow: 0 0 0 2px var(--ring-gap, var(--bg)), 0 0 0 4px var(--cta); }
+/* Zukunft = feiner Umriss ohne Fläche, Schrift in --muted – statt einer auf 45 % abgedunkelten Kachel (las sich wie „gesperrt“) */
+.datestrip-day.future { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
+.datestrip-day.future .datestrip-wd, .datestrip-day.future .datestrip-num { color: var(--muted); }
+.datestrip-day.future, .datestrip-day:disabled { cursor: default; opacity: 1; } /* gesperrte Zukunftstage: der Umriss trägt den Zustand – kein Dimmen von button:disabled (.4) */
+.datestrip-day.pop { animation: pop var(--dur-slow) var(--ease); }
+.datestrip-day:active:not(:disabled) { transform: scale(0.96); }
 
-/* ---------- Charts ---------- */
-.chart { width: 100%; height: auto; display: block; color: var(--ink); overflow: visible; }
+/* ---------- Tageskästchen (Wochenstreifen alt + Kalender): trainiert = volle Limette (die Datumsleiste zeigt nur das Kürzel in Limette-Tinte), heute wie dateStrip ---------- */
+.daybox { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-xs); border: 0; box-shadow: inset 0 0 0 1px var(--hairline-strong); font-size: var(--fs-label); font-weight: 700; color: var(--muted); background: var(--surface); position: relative; transition: transform var(--dur-fast) var(--ease), background var(--dur), color var(--dur); }
+.daybox.trained { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.daybox.today { box-shadow: 0 0 0 2px var(--ring-gap, var(--bg)), 0 0 0 4px var(--cta); } /* wie .datestrip-day.today */
+.card, .sheet { --ring-gap: var(--surface); }
+.daybox.future { box-shadow: inset 0 0 0 1px var(--hairline); color: var(--hairline-strong); }
+.daybox.pop { animation: pop var(--dur-slow) var(--ease); }
+.daybox:active:not(:disabled) { transform: scale(0.97); }
+.daybox-lg { width: 100%; aspect-ratio: 1; height: auto; min-width: 0; border-radius: var(--radius-xs); font-size: var(--fs-caption); }
+
+/* ---------- Charts (svgLine / svgBars): Linie/Fläche Türkis, Rekorde/komplette Wochen Limette, Blase = Negativ-Kachel ---------- */
+.chart { width: 100%; height: auto; display: block; color: var(--cta); overflow: visible; }
 .chart-axis { stroke: var(--hairline-strong); stroke-width: 1; }
-.chart-label { font-size: 11px; fill: var(--muted); font-family: var(--font); font-variant-numeric: tabular-nums; }
-.chart-path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.chart-dot { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-.chart-dot.filled { fill: var(--accent); stroke: var(--accent); }
-.chart-goal { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
-.chart-secondary { fill: none; stroke: var(--hairline-strong); stroke-width: 1.25; }
-.chart-secondary-dot { fill: var(--hairline-strong); }
-.chart-bar { fill: var(--muted); opacity: 0.55; }
-.chart-bar.accent { fill: var(--accent); opacity: 1; }
-.chart-bar.outline { fill: none; stroke: var(--ink); stroke-width: 1.25; opacity: 1; }
-.chart-bar.accent.outline { fill: var(--accent-soft); stroke: var(--accent); }
+.chart-label { font-size: var(--fs-label); font-weight: 600; fill: var(--muted); font-family: var(--font); font-variant-numeric: tabular-nums; } /* = .micro */
+.chart-label.is-current { fill: var(--ink); font-weight: 700; } /* svgBars({ xLabels: 'all' }): Beschriftung der aktuellen Säule (outline, sonst die letzte) in Tinte */
+.chart-goal-label { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; } /* Ziel-Beschriftung mit Kartenrand: lesbar auch über Säulen-Spuren */
+.chart-grid { stroke: var(--hairline); stroke-width: 1; } /* feine Oberlinie (Höchstwert) – gibt der Fläche einen Rahmen ohne Gitter */
+.chart-path { fill: none; stroke: var(--cta); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.chart-area { fill: var(--cta); opacity: 0.16; stroke: none; } /* svgLine({ area: true }) – Fallback ohne Verlauf */
+.chart-area.is-grad { opacity: 1; } /* Verlauf (ui.js: <linearGradient> mit .chart-grad-top/-bottom, Füllung per Inline-Stil) */
+.chart-area.chart-overlay-area { opacity: 0.5; } /* svgLine({ overlays: [{ area: true }] }): Prognose-Auslauf mit halber Deckung – keine harte Kante am letzten Messpunkt */
+.chart-grad-top { stop-color: var(--cta); stop-opacity: 0.38; }
+.chart-grad-bottom { stop-color: var(--cta); stop-opacity: 0; }
+.chart-dot { fill: var(--surface); stroke: var(--cta); stroke-width: 1.5; }
+.chart-dot.filled { fill: var(--accent); stroke: var(--accent-text); stroke-width: 1.5; } /* Rekord / Ziel erreicht: Limette-Fläche mit Kante in der Text-Stufe – Hell sonst blassgelb auf Weiß, Dunkel unverändert */
+.chart-goal { stroke: var(--hairline-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+.chart-secondary { fill: none; stroke: var(--muted); stroke-width: 1.25; opacity: 0.6; }
+.chart-secondary-dot { fill: var(--muted); opacity: 0.6; }
+.chart-overlay { fill: none; stroke-width: 2; } /* svgLine({ overlays }): Zusatzlinie ohne Punkte */
+.chart-overlay.chart-forecast { stroke: var(--cta); stroke-dasharray: 4 4; opacity: 0.9; } /* Gewichts-Prognose (Twist §8) */
+/* Säulen (svgBars): Pille auf Spur über die volle Höhe; vergangen gedämpft, Woche komplett Limette, aktuelle Woche Türkis gefüllt (läuft), komplett → Limette */
+.chart-track { fill: var(--surface-2); }
+.chart-bar { fill: var(--muted); fill-opacity: 0.5; }
+.chart-bar.accent { fill: var(--accent); fill-opacity: 1; } /* Woche komplett */
+.chart-bar.outline { fill: var(--cta); fill-opacity: 1; } /* aktuelle Woche (Klassenname bleibt: früher gestrichelter Umriss) */
+.chart-bar.accent.outline { fill: var(--accent); }
 .chart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
-.chart-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.chart-bubble { fill: var(--ink); }
-.chart-bubble-text { font-size: 11px; fill: var(--on-ink); font-family: var(--font); font-weight: 600; }
-.chart-empty { padding: 20px 8px; text-align: center; font-size: 15px; color: var(--muted); }
-.sparkline { width: 96px; height: 40px; }
+.chart-ring { fill: var(--surface); stroke: var(--cta); stroke-width: 2.5; } /* Marker am letzten/angetippten Punkt (r 5) */
+.chart-ring.filled { fill: var(--accent); stroke: var(--accent-text); stroke-width: 1.5; } /* Rekord-Punkt bleibt Limette, Kante wie .chart-dot.filled */
+.chart-bubble { fill: var(--tile); } /* Blase + Zeiger (path.chart-bubble.chart-bubble-tip, 5 px, zeigt genau auf Punkt/Säule) */
+.chart-bubble-text { font-size: var(--fs-label); fill: var(--on-tile); font-family: var(--font); font-weight: 700; font-variant-numeric: tabular-nums; } /* 11 px: ui.js bemisst die Blasenbreite mit 6,6 px je Zeichen */
+.chart-empty { padding: 20px 8px; text-align: center; font-size: var(--fs-body); color: var(--muted); text-wrap: pretty; }
+/* Chart-Kopf (ui.chartHead): Titel 20/700 + Versal-Unterzeile (Zeitraum, Einheit) links, Pille/Zeitraum rechts – EIN Kopf für Gewicht, Dex-Detail, Kalender */
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+.chart-head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.chart-head-text > .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chart-head-right { flex: none; display: flex; align-items: center; gap: 6px; }
+.sparkline { flex: none; } /* Größe w × h setzt ui.sparkline inline (schlägt .chart width:100 %) – Views brauchen keine Größenregel */
+.sparkline .chart-path { stroke-width: 1.75; }
+
+/* ---------- Ring (ui.ring: svg.ring mit circle.ring-track + circle.ring-fill (Drehung per transform-Attribut), text.ring-text mittig) ---------- */
+.ring { display: inline-block; vertical-align: middle; flex: none; overflow: visible; }
+.ring circle { fill: none; }
+/* Ring-Tokens (--ring-track, --ring-fill, --ring-fill-accent): ohne Angabe Fläche/Türkis/Limette; die Negativ-Kachel setzt eigene Stufen (s. Card) */
+.ring-track { stroke: var(--ring-track, var(--surface-2)); }
+.ring-fill { stroke: var(--ring-fill, var(--cta)); stroke-linecap: round; transition: stroke-dashoffset var(--dur-slow) var(--ease); } /* laufend = Türkis */
+.ring-text { font-size: var(--fs-caption); font-weight: 700; color: var(--ink); fill: currentColor; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.ring.reached .ring-fill { stroke: var(--ring-fill-accent, var(--accent)); } /* Ziel erreicht = Limette */
+.ring.level .ring-fill { stroke: var(--ring-fill-accent, var(--accent)); } /* Level immer Limette */
+.ring.on-grad .ring-track { stroke: rgba(255, 255, 255, 0.25); }
+.ring.on-grad .ring-fill { stroke: #ffffff; }
+.ring.on-grad .ring-text { color: #ffffff; }
+
+/* ---------- Icon-Ring (ui.iconRing: span.icon-ring[.cta|.accent], Größe per Inline-Style, Icon = Größe/2) ---------- */
+.icon-ring { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); color: var(--muted); flex: none; transition: transform var(--dur-fast) var(--ease), background var(--dur), color var(--dur); }
+.icon-ring.cta { background: var(--cta); color: var(--on-cta); }
+.icon-ring.accent { background: var(--accent); color: var(--on-accent); }
+button.icon-ring:active:not(:disabled) { transform: scale(0.94); }
+
+/* ---------- Mikrofon-Knopf (ui.micButton: button.mic-btn[.listening] mit zwei span.mic-pulse; state 'off' → hidden) ---------- */
+.mic-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--surface-2); color: var(--ink); flex: none; transition: background var(--dur), color var(--dur), transform var(--dur-fast) var(--ease); }
+.mic-btn:active:not(:disabled) { transform: scale(0.97); }
+.mic-btn.listening { background: var(--cta); color: var(--on-cta); } /* Aufnahme = Türkis + Puls */
+.mic-pulse { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--cta); opacity: 0; pointer-events: none; }
+.mic-btn.listening .mic-pulse { animation: mic-pulse 1.2s ease-out infinite; }
+.mic-btn.listening .mic-pulse + .mic-pulse { animation-delay: 0.6s; }
+@keyframes mic-pulse { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(1.35); opacity: 0; } }
 
 /* ---------- Misc ---------- */
 .haptic-switch { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; }
-.shimmer { position: relative; overflow: hidden; background: var(--surface-2); color: transparent !important; border-radius: 8px; }
-.shimmer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); animation: shimmer 1.2s infinite; }
-@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--hairline-strong); border-top-color: var(--ink); animation: spin 0.8s linear infinite; display: inline-block; vertical-align: middle; }
+.shimmer { position: relative; overflow: hidden; color: transparent !important; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; background-repeat: no-repeat; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.spinner { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--cta); border-right-color: transparent; animation: spin 0.8s linear infinite; display: inline-block; vertical-align: middle; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.photo-hero { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-2); }
-.photo-card { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--surface-2); display: block; }
-.scroll-x { overflow-x: auto; scrollbar-width: none; display: flex; gap: 8px; }
+.photo-hero { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); background: var(--surface-2); }
+.photo-card { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius) var(--radius) 0 0; background: var(--surface-2); display: block; } /* in .card.flush; derzeit ohne Nutzer – vorgehalten */
+.scroll-x { overflow-x: auto; scrollbar-width: none; display: flex; gap: 8px; } /* derzeit ohne Nutzer – vorgehalten (Chips nutzen .chips-scroll) */
 .scroll-x::-webkit-scrollbar { display: none; }
-.field { display: flex; flex-direction: column; gap: 6px; }
-.field-label { font-size: 13px; color: var(--muted); }
-.text-input-inline, input.text-input-inline, input[type="text"].text-input-inline, input[type="search"].text-input-inline { background: none; border: 0; border-bottom: 1px solid var(--hairline-strong); border-radius: 0; padding: 4px 0; min-height: 36px; font-size: 17px; font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.field { display: flex; flex-direction: column; gap: 6px; } /* Wrapper (Label + Feld); input.field = das Feld selbst, s. Reset */
+.field-label { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); } /* = .label */
+.text-input-inline, input.text-input-inline, input[type="text"].text-input-inline, input[type="search"].text-input-inline { background: var(--surface-2); border: 0; border-radius: var(--radius-sm); padding: 0 14px; min-height: 52px; font-size: var(--fs-row); font-weight: 600; }
+
+/* ---------- Bewegung reduziert (Spec §1.3/§5.1): nichts animiert (auch Rekord-Glow-Transition und die Haken-Pulse der Pausen-Pille), Mikrofon-Puls = statischer Schatten, Zahlen springen (ui.countTo) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .mic-btn.listening { box-shadow: 0 0 0 6px var(--cta-soft); }
+  .mic-pulse { display: none; }
+}

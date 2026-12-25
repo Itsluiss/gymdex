@@ -1,16 +1,33 @@
-/* GymDex – Stile nur für die View 'weight' (css/weight.css). Gemeinsame Bausteine stehen in app.css. */
+/* GymDex – Stile nur für die View 'weight' (css/weight.css). Nur Layout; Farben über Tokens aus app.css (Redesign-Spec §3.7). */
 
-.weight-current { gap: 4px; }
-.weight-current .big-number { margin: 2px 0 4px; }
-.weight-avg { font-size: 15px; }
+/* Hero (.card.hero → Negativ-Kachel): Eyebrow „Aktuell“ + Messtag · Zahl 60/900 + Einheit (Größe aus app.css .number-xl + .stat-unit) · Trend-Zeile
+   eng darunter (.stack-xs) */
+.weight-current { gap: 10px; }
+.weight-current-row { display: flex; align-items: baseline; gap: 0; } /* Abstand Zahl–„kg“ kommt aus .stat-unit (0,25 em) – sonst doppelt */
 
+/* START · ZIEL zweispaltig mit dem Kachel-Standard aus app.css (Inset 16, Zahl 40/900, eine Versal-Unterzeile); mit nur einem Eintrag nur ZIEL in voller Breite */
+.weight-stats.single { grid-template-columns: 1fr; }
+
+/* Chart: Kopf (Titel + „7-TAGE-SCHNITT“; „kg“ steht am Marker „Ø 81,2 kg“), Segment, Linie (7-Tage-Schnitt) mit Fläche, Einträge nur als Punkte,
+   gestrichelte Prognose (Twist §8) –
+   die Fläche läuft unter der Prognose weiter und blendet per Maske aus (ui.svgLine areaFadeFrom: 'end') · Legende = eine Zeile mit Kürzel */
 .weight-chart-card .segmented { margin-bottom: 2px; }
 .weight-chart { margin-top: 4px; }
-.weight-legend { text-align: center; }
+.weight-chart .chart-secondary { display: none; } /* Rohwerte ohne Zickzacklinie: Punkte (.chart-secondary-dot) reichen unter dem Schnitt */
+.weight-forecast { display: flex; align-items: center; gap: 8px; }
+.weight-forecast-key { flex: none; width: 18px; height: 0; border-top: 2px dashed var(--cta); } /* = .chart-forecast: gestrichelt heißt Prognose */
 
-.weight-entry .card-title-right { color: var(--ink); }
-.weight-date { width: auto; min-height: 36px; padding: 6px 10px; font-size: 15px; border-radius: 10px; }
+/* Eintragen: gestalteter Datums-Knopf (.btn-sm.btn-secondary), das native Feld liegt unsichtbar darüber – iOS öffnet beim Tipp das Rad, Desktop per showPicker */
+.weight-date-btn { position: relative; flex: none; gap: 6px; max-width: 60%; }
+.weight-date-btn:focus-within { box-shadow: 0 0 0 2px var(--cta); }
+.weight-date-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+input[type="date"].weight-date-input { position: absolute; left: 0; top: -4px; z-index: 1; width: 100%; height: calc(100% + 8px); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; opacity: 0; cursor: pointer; } /* über .btn-sm::after (48-px-Trefferfläche) */
+input[type="date"].weight-date-input:focus { box-shadow: none; }
 
-.weight-hist .row-right { color: var(--ink); }
+/* Einträge (Karte: die letzten 7 · Sheet „Alle Einträge“): Monatsgruppen über ui.overline (Abstände aus app.css) · Zeilen mit zurückgenommenem Datum
+   (400, --muted-strong) und führendem Gewicht (17/700, rechtsbündig, eine Nachkommastelle) */
+.weight-hist-row .row-title { font-weight: 400; color: var(--muted-strong); }
+.weight-hist-row .row-right { color: var(--ink); }
 .weight-hist-right { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.weight-hist-kg { font-size: var(--fs-row); font-weight: 700; }
 .weight-hist-right .micro { line-height: 1; }

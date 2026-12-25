@@ -1,16 +1,25 @@
 // GymDex – reine Statistik-Funktionen über den Speicher (store.state). Formeln siehe SPEC.md §10/§11.
-// machineStats(id) ist memoisiert und wird bei jeder Änderung an sets/machines geleert.
+// machineStats(id) ist memoisiert und wird bei jeder Änderung an sets/machines/workoutDays/settings sowie beim Datumswechsel geleert.
 
 import { state, on, setsFor, setsOn, dayOf, machine as getMachine, getSettings, trainedDates } from './store.js';
 import { PUSH_MUSCLES, PULL_MUSCLES, LEG_MUSCLES, MUSCLE_GROUPS, groupsOf } from './constants.js';
 import { today, addDays, weekDays, startOfWeek, diffDays, lastWeeks, monthKey, weekKey } from './dates.js';
-import { round1, fmtPct } from './format.js';
+import { round1, fmtPct, clamp, roundMacro, fmtInt, fmtNum, fmtSet, fmtVolume, fmtVolumeParts, fmtMinutes } from './format.js';
 
 const memo = new Map();
+let memoDay = null;   // Tag, für den die Memo-Werte gelten: trainedToday/daysSince/neglected/Streak hängen vom Datum ab → Datumswechsel bei offener App leert
 on('change', (e) => { if (['sets', 'machines', 'workoutDays', 'all', 'settings'].includes(e.store)) memo.clear(); });
+/** Memo-Treffer oder undefined; beim ersten Zugriff eines neuen Tages wird der Cache geleert */
+function memoGet(key) {
+  const t = today();
+  if (t !== memoDay) { memo.clear(); memoDay = t; }
+  return memo.get(key);
+}
 
 // ---------- Satz-Grundwerte ----------
 export const setVolume = (s) => (Number(s.weight) || 0) * (Number(s.reps) || 0);
+/** kg-Volumen für Summen über Maschinen hinweg (Tag, Woche, Monat, gesamt): Cardio-Sätze (Stufe × Minuten) zählen nicht */
+export const liftVolume = (s) => (getMachine(s.machineId)?.category === 'Cardio' ? 0 : setVolume(s));
 /** Epley – nur für 1–10 Wdh. und Gewicht > 0, sonst null */
 export function e1RM(s) {
   const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
@@ -50,11 +59,13 @@ export function sessionsOf(machineId) {
     return { date, sets, volume, bestWeight, bestE1RM, bestSet };
   });
 }
+/** Cardio: Minuten einer Session = Summe der Wdh. (reps = Minuten); ohne Session 0 */
+export const sessionMinutes = (se) => ((se && se.sets) || []).reduce((a, s) => a + (Number(s.reps) || 0), 0);
 
 // ---------- Maschinen-Statistik ----------
 export function machineStats(id) {
   const key = 'm:' + id;
-  if (memo.has(key)) return memo.get(key);
+  const hit = memoGet(key); if (hit !== undefined) return hit;
   const sets = setsFor(id).sort(sortByTs);
   const sessions = sessionsOf(id);
   let xp = 0, totalVolume = 0, totalReps = 0;
@@ -67,16 +78,30 @@ export function machineStats(id) {
     if (e !== null && (bestE1RM.value === null || e > bestE1RM.value)) bestE1RM = { value: e, date: s.date, set: s };
   }
   for (const se of sessions) if (se.volume > bestSessionVolume.value) bestSessionVolume = { value: se.volume, date: se.date };
-  // Rekorde per Replay: erste Session ist Basis (keine PRs), danach Gewicht > bisheriges Max oder e1RM > bisheriges Max
+  // Rekorde per Replay: erste Session ist Basis (keine PRs), danach Gewicht > bisheriges Max, e1RM > bisheriges Max oder beim bisherigen Höchstgewicht
+  // mehr Wdh. als je zuvor (= die REKORD-Kachel, bestSet, wird besser). Letzteres trägt Körpergewicht (Gewicht 0: 10 → 12 Wdh.) und Sätze über 10 Wdh.
+  // (80 × 12 nach 80 × 10 – Epley rechnet nur bis 10); leichtere Sätze mit mehr Wdh. bleiben ohne PR, solange ihr e1RM nicht steigt
   const prIds = new Set();
   const firstDate = sessions.length ? sessions[0].date : null;
-  let maxW = 0, maxE = null;
-  for (const s of sets) {
-    const w = Number(s.weight) || 0; const e = e1RM(s);
-    if (s.date !== firstDate && (w > maxW || (e !== null && maxE !== null && e > maxE))) prIds.add(s.id);
-    if (w > maxW) maxW = w;
+  // Basis ist die GANZE erste Session nach Datum, auch wenn sie erst später nachgetragen wurde (sonst wäre ein vorher eingetragener Satz von heute gegen
+  // „nichts“ ein PR); danach zählt die Reihenfolge des Eintragens (ts): ein Nachtrag gilt nur gegen das, was beim Eintragen schon bekannt war
+  let maxW = 0, repsAtMax = 0, maxE = null;
+  const track = (s) => {
+    const w = Number(s.weight) || 0, r = Number(s.reps) || 0, e = e1RM(s);
+    if (w > maxW) { maxW = w; repsAtMax = r; } else if (w === maxW && r > repsAtMax) repsAtMax = r;
     if (e !== null && (maxE === null || e > maxE)) maxE = e;
+  };
+  if (sessions.length) sessions[0].sets.forEach(track);
+  for (const s of sets) {
+    if (s.date === firstDate) continue;
+    const w = Number(s.weight) || 0, r = Number(s.reps) || 0, e = e1RM(s);
+    if (w > maxW || (w === maxW && r > repsAtMax) || (e !== null && maxE !== null && e > maxE)) prIds.add(s.id);
+    track(s);
   }
+  // Der EINE gefüllte Rekord-Satz der Listen (Dex-Detail, Satz-Sheet): das erste Vorkommen des Rekordwerts (bestSet: Gewicht × Wdh.) – nach der ersten
+  // Session ist das genau der PR-Satz, der ihn aufgestellt hat; steht der Rekord noch aus Training 1, ist es dieser Satz (gefüllt, aber ohne PR-Marke)
+  let recordId = null;
+  if (bestSet) for (const s of sets) if ((Number(s.weight) || 0) === (Number(bestSet.weight) || 0) && (Number(s.reps) || 0) === (Number(bestSet.reps) || 0)) { recordId = s.id; break; }
   const lastDate = sessions.length ? sessions[sessions.length - 1].date : null;
   const daysSince = lastDate ? diffDays(lastDate, today()) : null;
   const res = {
@@ -85,7 +110,7 @@ export function machineStats(id) {
     bestSet, bestE1RM, bestSessionVolume, e1RM: bestE1RM.value,
     lastDate, daysSince, neglected: daysSince !== null && daysSince >= 14,
     trainedToday: lastDate === today(),
-    prIds, lastPRDate: lastPRDate(sets, prIds),
+    prIds, recordId, lastPRDate: lastPRDate(sets, prIds),
     trend: trendOf(sessions),
   };
   memo.set(key, res);
@@ -199,14 +224,73 @@ export function dayByMachine(date) {
   for (const s of setsOn(date).sort(sortByTs)) {
     if (!groups.has(s.machineId)) groups.set(s.machineId, { machineId: s.machineId, machine: getMachine(s.machineId), sets: [], volume: 0, lastTs: 0, hasPR: false });
     const g = groups.get(s.machineId);
-    g.sets.push(s); g.volume += setVolume(s); g.lastTs = Math.max(g.lastTs, s.ts || 0);
+    g.sets.push(s); g.volume += liftVolume(s); g.lastTs = Math.max(g.lastTs, s.ts || 0);
     if (isPR(s)) g.hasPR = true;
   }
   return Array.from(groups.values()).sort((a, b) => b.lastTs - a.lastTs);
 }
+/**
+ * Zeile je Maschine eines Tages (eine dayByMachine-Gruppe) – EINE Aussage für Heute und das Tag-Sheet: Anzahl + BESTER Satz statt des zufällig letzten
+ * („2 Sätze · bester 72,5 × 8“, ein Satz „1 Satz · 70 × 8“; long: „bester 72,5 kg × 8“) mit Volumen rechts; Körpergewicht „3 Sätze · bester 12 Wdh.“ mit allen
+ * Wdh. rechts (ein Satz ohne rechten Wert – stünde doppelt da); Cardio (weight = Stufe, reps = Minuten) „1 Satz · Stufe 8“ mit „20 min“ rechts, Stufe 0 entfällt.
+ * Bester Satz = schwerster, dann meiste Wdh. (wie sessionsOf). → { meta, right (Text | null), best ({ weight, reps } | null), parts }
+ * parts = { count „2 Sätze“, lead 'bester' | '' (ein Satz), value „72,5 × 8“ | „12 Wdh.“ | „Stufe 8“ | '', prValue } – die Bausteine von meta, damit niemand
+ * meta wieder zerlegt: prValue = schwerster REKORD-Satz des Tages („172,5 × 8“, Körpergewicht „12 Wdh.“; meist der beste Satz, ein e1RM-Rekord kann leichter
+ * sein) oder null (kein Rekord, Cardio). ui.machineMeta baut daraus „2 Sätze · [PR] 172,5 × 8“. Schreibweise kompakt (Zeile mit Satzzahl), long: „kg ד.
+ */
+export function machineLine(g, { long = false } = {}) {
+  const sets = (g && g.sets) || [];
+  const one = sets.length === 1;
+  const n = `${fmtInt(sets.length)} ${one ? 'Satz' : 'Sätze'}`;
+  const reps = (s) => Math.round(Number(s.reps) || 0);
+  if (g && g.machine && g.machine.category === 'Cardio') {
+    const level = Math.max(0, ...sets.map((s) => Number(s.weight) || 0));
+    const min = sets.reduce((a, s) => a + reps(s), 0);
+    const value = level > 0 ? `Stufe ${fmtNum(level, 0)}` : '';
+    return { meta: value ? `${n} · ${value}` : n, right: min > 0 ? fmtMinutes(min) : null, best: null, parts: { count: n, lead: '', value, prValue: null } };
+  }
+  let best = null, pr = null;
+  for (const s of sets) {
+    const w = Number(s.weight) || 0, r = reps(s);
+    if (!best || w > best.weight || (w === best.weight && r > best.reps)) best = { weight: w, reps: r };
+    if (isPR(s) && (!pr || w > pr.weight || (w === pr.weight && r > pr.reps))) pr = { weight: w, reps: r };
+  }
+  if (!best) return { meta: n, right: null, best: null, parts: { count: n, lead: '', value: '', prValue: null } };
+  const lead = one ? '' : 'bester';
+  const show = (x) => (x.weight > 0 ? fmtSet(x.weight, x.reps, long) : `${fmtInt(x.reps)} Wdh.`);
+  const value = show(best);
+  const parts = { count: n, lead, value, prValue: pr ? show(pr) : null };
+  const meta = `${n} · ${lead ? lead + ' ' : ''}${value}`;
+  if (best.weight > 0) return { meta, right: g.volume > 0 ? fmtVolume(g.volume) : null, best, parts };
+  const total = sets.reduce((a, s) => a + reps(s), 0);
+  return { meta, right: !one && total > 0 ? `${fmtInt(total)} Wdh.` : null, best, parts };
+}
+/**
+ * Kopfzeile über den Maschinenzeilen eines Tages (Info-Zeile des Trainings-Heros auf Heute, Kopf der Liste im Tag-Sheet) – nennt nur, was die Zeilen nicht
+ * zeigen: „1.700 kg Volumen“, ohne Volumen (nur Körpergewicht/Cardio) „3 Sätze“. rowsShowVolume: die Zeilen zeigen ihr Volumen rechts (Tag-Sheet) → bei
+ * EINER Maschine nur „Training“ (keine Zahl doppelt). sum = daySummary(date). Als Text (aria-label, Fließtext); sichtbar in einer Versal-Zeile baut
+ * ui.dayMeta denselben Inhalt als Knoten („1.700 KG VOLUMEN“ – die Einheit läuft versal mit, span.sub-unit) – beide über dayMetaParts.
+ */
+export function dayMeta(sum, opts = {}) {
+  const p = dayMetaParts(sum, opts);
+  return p.text !== undefined ? p.text : `${p.value} ${p.unit} ${p.tail}`;
+}
+/**
+ * Teile der Kopfzeile (EINE Regel für stats.dayMeta und ui.dayMeta): mit Volumen { value: '1.700', unit: 'kg', tail: 'Volumen' }, sonst { text: '3 Sätze' }
+ * bzw. { text: 'Training' }. Ein Tagesvolumen hat überall dieselbe Einheit – format.fmtVolumeParts OHNE Tonnen-Zwang: kg bis 9.999, ab 10 t (VOLUME_T_FROM)
+ * in t. Nur Woche und Monat dürfen eine gemeinsame t-Einheit erzwingen (Wochenkachel + Vorwoche); ein Tag übernimmt sie nie („6.220 kg“ neben „13,5 t“).
+ */
+export function dayMetaParts(sum, { rowsShowVolume = false } = {}) {
+  const s = sum || {};
+  const sets = Number(s.sets) || 0;
+  if (rowsShowVolume && (Number(s.machines) || 0) <= 1) return { text: 'Training' };
+  const vol = Number(s.volume) || 0;
+  if (vol > 0) { const p = fmtVolumeParts(vol); return { value: p.value, unit: p.unit, tail: 'Volumen' }; }
+  return { text: `${fmtInt(sets)} ${sets === 1 ? 'Satz' : 'Sätze'}` };
+}
 export function daySummary(date) {
   const sets = setsOn(date);
-  return { sets: sets.length, machines: new Set(sets.map((s) => s.machineId)).size, volume: sets.reduce((a, s) => a + setVolume(s), 0) };
+  return { sets: sets.length, machines: new Set(sets.map((s) => s.machineId)).size, volume: sets.reduce((a, s) => a + liftVolume(s), 0) };
 }
 /** Trainierte Tage in der Woche von `anyDay` */
 export function weekTrainedCount(anyDay = today()) {
@@ -214,9 +298,16 @@ export function weekTrainedCount(anyDay = today()) {
 }
 export const weekGoal = () => Number(getSettings().weekGoal) || 4;
 export const isWeekComplete = (anyDay) => weekTrainedCount(anyDay) >= weekGoal();
+/** Tag, an dem das Wochenziel der Woche von `anyDay` erreicht wurde (der weekGoal-te trainierte Tag bis einschließlich anyDay) oder null – EIN Signal je
+ *  Woche: an diesem Tag „Wochenziel erreicht“, danach sagen Ring und Serie-Pille es allein (Heute; ersetzt die Kopie weekGoalDay in home.js) */
+export function weekGoalDay(anyDay = today()) {
+  const goal = weekGoal();
+  const trained = weekDays(anyDay).filter((d) => d <= anyDay && isTrainedDay(d));
+  return trained.length >= goal ? trained[goal - 1] : null;
+}
 /** Wochen in Folge (abgeschlossene Wochen; aktuelle zählt nur, wenn schon komplett) */
 export function weekStreak() {
-  const key = 'streak'; if (memo.has(key)) return memo.get(key);
+  const key = 'streak'; const hit = memoGet(key); if (hit !== undefined) return hit;
   let n = 0;
   let w = startOfWeek(addDays(today(), -7));
   while (n < 1000 && isWeekComplete(w)) { n++; w = addDays(w, -7); }
@@ -239,7 +330,7 @@ export function monthSummary(ym) {
   const sets = state.sets.filter((s) => s.date.startsWith(ym));
   const typeCounts = {};
   for (const d of state.workoutDays) if (d.date.startsWith(ym) && d.type) typeCounts[d.type] = (typeCounts[d.type] || 0) + 1;
-  return { trainings, sets: sets.length, volume: sets.reduce((a, s) => a + setVolume(s), 0), typeCounts };
+  return { trainings, sets: sets.length, volume: sets.reduce((a, s) => a + liftVolume(s), 0), typeCounts };
 }
 /** Anzahl Trainingstage insgesamt (verschiedene Tage mit ≥ 1 Satz) */
 export const totalSessions = () => new Set(state.sets.map((s) => s.date)).size;
@@ -269,15 +360,50 @@ export function weightAverageSeries(entries = state.weights, window = 7) {
     return { date: w.date, kg: round1(vals.reduce((a, b) => a + b, 0) / vals.length) };
   });
 }
+const GOAL_TOLERANCE_KG = 0.3;   // Zielgewicht „erreicht“ bei |aktuell − Ziel| ≤ 0,3 kg
+/**
+ * Weg vom ersten Eintrag (START) zum Zielgewicht – EINE Rechnung für die GEWICHT-Kachel auf Heute und die ZIEL-Kachel auf Gewicht (bisher weightEntry.bodyGoal).
+ * → { target (kg | null), first, latest, reached, progress } · progress 0..1 = (aktuell − Start) / (Ziel − Start), erreicht = 1;
+ * null ohne Ziel, mit weniger als 2 Einträgen oder wenn Start und Ziel zusammenfallen (Abnehmen und Zunehmen gleichermaßen).
+ */
+export function bodyGoal() {
+  const ws = state.weights || [];   // nach Datum aufsteigend
+  const target = Number(getSettings().targetKg) || 0;
+  const first = ws[0] || null, latest = ws[ws.length - 1] || null;
+  const reached = !!(target > 0 && latest && Math.abs(latest.kg - target) <= GOAL_TOLERANCE_KG);
+  const span = first ? target - first.kg : 0;
+  const progress = target > 0 && ws.length >= 2 && Math.abs(span) >= 0.1 ? (reached ? 1 : clamp((latest.kg - first.kg) / span, 0, 1)) : null;
+  return { target: target > 0 ? target : null, first, latest, reached, progress };
+}
+
+// ---------- Ziel-Zustand: EINE Regel für Kacheln, Balken und Unterzeilen (Heute, Essen, Sheets) ----------
+/**
+ * goalState(value, goal, kind) → 'open' | 'reached' | 'over' – wann eine Zahl „erreicht“ ist (Limette + ✓) und wann „drüber“ (voller Balken neutral, kein ✓,
+ * Unterzeile „+90 kcal über“ – zu viel gegessen ist kein Erfolg, aber auch nichts Rotes):
+ * 'kcal' → erreicht im Korridor 95–105 % des Ziels, darüber 'over' · 'protein' / 'min' (Mindestziel) → erreicht ab 100 %, nie 'over' ·
+ * 'carbs' / 'fat' / 'max' (Obergrenzen) → bis 100 % 'open', darüber 'over' (nie 'reached'). Ohne Ziel (≤ 0) immer 'open'. Verglichen wird, was angezeigt wird
+ * (Tagessummen aus daySums, nicht die ungerundeten Werte).
+ */
+export const GOAL_KCAL_BAND = 0.05;
+export function goalState(value, goal, kind = 'min') {
+  const v = Number(value) || 0, g = Number(goal) || 0;
+  if (g <= 0) return 'open';
+  const r = v / g;
+  if (kind === 'kcal') return r > 1 + GOAL_KCAL_BAND ? 'over' : r >= 1 - GOAL_KCAL_BAND ? 'reached' : 'open';
+  if (kind === 'carbs' || kind === 'fat' || kind === 'max') return r > 1 ? 'over' : 'open';
+  return r >= 1 ? 'reached' : 'open';
+}
 
 // ---------- Ernährung ----------
+/** Tagessummen aus den ANGEZEIGTEN Eintragswerten (format.sumShown-Regel: kcal ganzzahlig, Makros roundMacro je Eintrag) – Hero, Heute-Kacheln,
+ *  Tag-Sheet und „Noch x g Protein“ ergeben so dieselbe Zahl wie die Summe der Zeilen. */
 export function daySums(date) {
   const out = { kcal: 0, protein: 0, carbs: 0, fat: 0, count: 0 };
   for (const e of state.foodEntries) {
     if (e.date !== date) continue;
-    out.kcal += Number(e.kcal) || 0; out.protein += Number(e.protein) || 0; out.carbs += Number(e.carbs) || 0; out.fat += Number(e.fat) || 0; out.count++;
+    out.kcal += Math.round(Number(e.kcal) || 0); out.protein += roundMacro(e.protein); out.carbs += roundMacro(e.carbs); out.fat += roundMacro(e.fat); out.count++;
   }
-  out.protein = round1(out.protein); out.carbs = round1(out.carbs); out.fat = round1(out.fat); out.kcal = Math.round(out.kcal);
+  out.protein = round1(out.protein); out.carbs = round1(out.carbs); out.fat = round1(out.fat);
   return out;
 }
 /** Zuletzt-Chips: Einträge nach Zeit, je Lebensmittel einmal, Favoriten zuerst */
@@ -289,7 +415,8 @@ export function recentFoods(limit = 10) {
     if (seen.has(key)) continue;
     seen.add(key);
     const food = e.foodId ? state.foods.find((f) => f.id === e.foodId) : null;
-    out.push({ key, foodId: e.foodId || null, food, name: e.name, brand: e.brand || (food && food.brand) || '', grams: e.grams, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, favorite: !!(food && food.favorite), lastTs: e.ts });
+    out.push({ key, foodId: e.foodId || null, food, name: e.name, brand: e.brand || (food && food.brand) || '', grams: e.grams, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, favorite: !!(food && food.favorite), lastTs: e.ts,
+      entryId: e.id || null, source: e.source || null, itemCount: Array.isArray(e.items) ? e.items.length : 0, photoThumb: e.photoThumb || null });   // Quelle für readdRecent (Mahlzeit = ganze Kopie); Foto für format.recentLabel
     if (out.length >= limit * 3) break;
   }
   out.sort((a, b) => (b.favorite - a.favorite) || (b.lastTs - a.lastTs));
@@ -299,7 +426,7 @@ export function recentFoods(limit = 10) {
 // ---------- Profil / Abzeichen ----------
 export function totals() {
   let volume = 0, prs = 0;
-  for (const s of state.sets) { volume += setVolume(s); if (isPR(s)) prs++; }
+  for (const s of state.sets) { volume += liftVolume(s); if (isPR(s)) prs++; }
   const xp = state.machines.reduce((a, m) => a + machineStats(m.id).xp, 0);
   return { machines: state.machines.length, sets: state.sets.length, volume, trainedDays: trainedDates().size, streak: weekStreak(), prs, xp, level: levelFromXP(xp, 500) };
 }
@@ -318,7 +445,7 @@ export const BADGES = [
   { id: 'pr1', label: 'Erster Rekord', kind: 'pr', n: 1 },
 ];
 export function badges() {
-  const key = 'badges'; if (memo.has(key)) return memo.get(key);
+  const key = 'badges'; const hit = memoGet(key); if (hit !== undefined) return hit;
   const sets = state.sets.slice().sort(sortByTs);
   const machines = state.machines.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   const t = totals();
@@ -326,7 +453,7 @@ export function badges() {
     let unlocked = false, date = null, progress = '';
     if (b.kind === 'machines') { unlocked = machines.length >= b.n; date = unlocked ? dateOfTs(machines[b.n - 1].createdAt) : null; progress = `${b.n} Maschinen · noch ${Math.max(0, b.n - machines.length)}`; }
     if (b.kind === 'sets') { unlocked = sets.length >= b.n; date = unlocked ? sets[b.n - 1].date : null; progress = `${b.n} Sätze · noch ${Math.max(0, b.n - sets.length)}`; }
-    if (b.kind === 'volume') { let acc = 0; for (const s of sets) { acc += setVolume(s); if (acc >= b.n) { unlocked = true; date = s.date; break; } } progress = `noch ${Math.max(0, Math.round((b.n - t.volume) / 1000))} t`; }
+    if (b.kind === 'volume') { let acc = 0; for (const s of sets) { acc += liftVolume(s); if (acc >= b.n) { unlocked = true; date = s.date; break; } } progress = `noch ${Math.max(0, Math.round((b.n - t.volume) / 1000))} t`; }
     if (b.kind === 'streak') { unlocked = t.streak >= b.n || maxStreakEver() >= b.n; progress = `${b.n} Wochen · aktuell ${t.streak}`; }
     if (b.kind === 'groups') {
       const have = new Set(); let last = null;

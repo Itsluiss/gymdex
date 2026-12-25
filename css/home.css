@@ -1,61 +1,148 @@
 /* GymDex – Stile nur für die View 'home' (css/home.css) und die geteilte Gewichtseingabe (components/weightEntry.js).
-   Gemeinsame Bausteine stehen in app.css. */
+   Nur Layout und Präfix-Klassen (.home-*, .wentry*) – Farben ausschließlich über Tokens aus app.css (Redesign-Spec §3.1). */
 
-/* ---------- Wochenstreifen ---------- */
-.home-week { gap: 10px; }
-.home-week-boxes { display: flex; justify-content: space-between; gap: 4px; }
-.home-day { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; }
-.home-day-label { font-size: 11px; font-weight: 500; line-height: 1; color: var(--muted); }
-.home-day-label.today { color: var(--ink); font-weight: 700; }
-.home-week .daybox { position: relative; }
-.home-week .daybox::after { content: ""; position: absolute; inset: -6px; } /* 48 px Trefferfläche bei 36 px Kästchen */
-.home-week .daybox:disabled { opacity: 1; cursor: default; }
-.home-week .daybox:not(.trained):not(:disabled):active { background: var(--surface-2); }
-.home-week-caption { align-self: flex-end; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px -6px -10px 0; padding: 0 6px; border-radius: 8px; } /* 44 px Trefferfläche (SPEC §0.10) bei kompakter Optik */
-.home-week-caption:active { background: var(--surface-2); }
-.home-week-caption .icon { color: var(--muted); }
+/* ---------- Kopf: Datum + Serie-Pille in der Unterzeile ---------- */
+.home-header-sub { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* ---------- Training ---------- */
-.home-train-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.home-title-chev { color: var(--muted); }
-.home-auto { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-weight: 600; letter-spacing: 0.2px; }
-.home-stats { font-size: 15px; color: var(--muted-strong); }
-.home-rows .row-inner { gap: 10px; }
+/* ---------- Datumsleiste (ui.dateStrip, hier .home-datestrip): das Aussehen kommt seit Runde 8 ganz aus app.css – trainiert = Kürzel in Limette-Tinte
+   auf der ruhigen Tagesfläche, Zukunft = feiner Umriss mit gedämpfter Schrift (ohne das Dimmen von button:disabled), heute = Außenring mit Lücke ---------- */
+
+/* ---------- Insight-Karte (Twist §12): Kern-Baustein .card.insight (Icon-Ring 36 · .insight-text · Chevron) ----------
+   Rekord (.home-record): die Zahl führt – Versal-Label „REKORD HEUTE“ (Limette) · „67,5 kg × 8“ 17/700 · Maschinenname 13/400 */
+.home-record .insight-text { gap: 1px; }
+.home-record .insight-title { font-size: var(--fs-row); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+
+/* ---------- Trainings-Hero (.card.hero → Negativ-Kachel, Tokens gescopt in app.css; einzige Negativ-Fläche auf Heute) ----------
+   Hierarchie: HEUTE (Display 52) › Trainingsart in Kachelzahl-Größe 40 bzw. 34/900 › „Maschine scannen“ als einzige Türkis-Fläche.
+   Kopf: Eyebrow mit Chevron + Wort = EIN Knopf (klappt die Trainingsarten auf, wie „Today ▾“ in Referenz 2) · Info-Zeile · Wochenring mit „WOCHE“ ·
+   Maschinenzeilen (vor dem Training die vorgeschlagenen, danach die trainierten – derselbe Aufbau) bzw. die Chips der Trainingsarten · Aktionen */
+.home-train { gap: 14px; }
+/* Unten 8 statt 16 px – über .card.hero (app.css, Spezifität 0-2-0) geschrieben, sonst gewinnt dessen Polster: der 44-px-Textknopf „Maschine wählen“
+   bringt ≈ 15 px Luft unter der Grundlinie mit → unten ≈ 23 px, oben 21 px bis zur Versalhöhe des Eyebrows (vorher unten 31) */
+.card.hero.home-train { padding-bottom: 8px; }
+.home-train-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.home-train-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 2px; }
+.home-train-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; text-align: left; color: var(--ink); border-radius: var(--radius-xs); transition: opacity var(--dur-fast); }
+.home-train-pick:active { opacity: 0.6; }
+.home-train-eyebrow { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.home-train-eyebrow > .ellipsis { min-width: 0; }
+.home-train-eyebrow > .icon { flex: none; }
+/* Größe nach Wortlänge (home.js wordSize) in ZWEI Stufen: ≤ 5 Zeichen 40 („PULL“, „BEINE“) · .l ab 6 Zeichen 34 („CARDIO“, „GANZKÖRPER“ ≈ 220 von
+   243 px neben dem Ring bei 375 px). Vorher lag „GANZKÖRPER“ mit 28 px unter den Kachelzahlen und die Überschrift sprang je nach Wort um 12 px.
+   Schmale Telefone folgen --fs-num (≤ 360: 30 · ≤ 340: 28) – „GANZKÖRPER“ passt bei 320 px neben den Ring. */
+.home-train-type { display: block; min-width: 0; max-width: 100%; font-size: var(--fs-num); line-height: 0.9; font-weight: 900; letter-spacing: -0.045em; font-stretch: condensed; text-transform: uppercase; } /* App-Text (Trainingsart), kein Nutzertext */
+.home-train-type.l { font-size: min(var(--fs-num-lg), var(--fs-num)); }
+.home-train-word { overflow-wrap: anywhere; } /* Notbremse: nie unter den Ring laufen */
+.home-train-meta { max-width: 100%; text-wrap: balance; } /* Info-Zeile „1.700 KG VOLUMEN“ (ui.dayMeta, Einheit versal mit der Zeile) – kein Link; lange Fassung („ZULETZT VOR 3 TAGEN · GANZKÖRPER“) bricht bei 320 px um statt abzuschneiden */
+.home-train-ring { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--radius-sm); transition: transform var(--dur-fast) var(--ease); } /* Ring 48 + „WOCHE“; Tipp → Kalender */
+.home-train-ring:active { transform: scale(0.94); }
+.home-train-ring-label { line-height: 1; }
+/* Wochenziel erreicht: gefüllte Limetten-Scheibe mit „4/4“ in --on-accent statt eines Strichs in der Kachel-Limette (auf der hellen Kachel
+   des Dunkelmodus ein olivgrüner Ring, der nicht nach „geschafft“ aussah) – dieselbe Fläche wie Tag/Pille „erreicht“; poppt beim Erreichen (home.js) */
+.card.hero .home-train-ring.is-reached .ring .ring-track { fill: var(--accent); stroke: var(--accent); }
+.card.hero .home-train-ring.is-reached .ring .ring-fill { stroke: var(--accent); }
+.card.hero .home-train-ring.is-reached .ring .ring-text { fill: var(--on-accent); }
+.home-type-chips .chip.chip-suggested:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1.5px var(--cta); } /* Vorschlag: türkiser Umriss, nicht gefüllt (gefüllt = markiert) */
+.home-rows .row-inner { gap: 10px; min-height: 60px; }
+/* Meta aus ui.machineMeta („2 Sätze · bester 72,5 × 8“; mit Rekord steht das PR-Tag statt „bester“ vor dem Wert, Abstand aus app.css .row-meta > .tag) –
+   Zeilenhöhe = Tag-Höhe, damit Zeilen mit und ohne Tag gleich hoch sind */
+.home-rows .row-meta { font-variant-numeric: tabular-nums; line-height: var(--h-tag); }
+@media (max-width: 340px) { .home-rows .row-meta { font-size: var(--fs-caption); } } /* 320 px: „2 Sätze · bester 72,5 × 8“ passt ganz neben Thumb und Plus (≈ 152 px) */
 .home-rows .row-right { color: var(--ink); }
-.home-rows .row-right .btn { white-space: nowrap; }
-.home-rows .row-meta { font-variant-numeric: tabular-nums; }
-.home-actions { gap: 2px; margin-top: 2px; }
-.home-type-chips { padding-top: 4px; padding-bottom: 4px; }
+/* Plus je Zeile: neutraler Ring 32 (--surface-2 = Kachel-Track) mit Glyphe in Tinte – Türkis bleibt der einen Primäraktion vorbehalten */
+.home-row-plus { position: relative; width: 32px; height: 32px; color: var(--ink); }
+.home-row-plus::after { content: ""; position: absolute; inset: -6px; } /* 44 px Trefferfläche */
+.home-rows-more { align-self: flex-start; }
+/* Vorschläge vor dem Training (Zustand A, home.js suggestRow): höchstens 3 Zeilen, im Kompakt-Modus (gleiche Abfrage wie app.css) nur 2 – „Maschine
+   scannen“ bleibt über dem schwebenden Stapel (Tab-Pille + Pausen-Pille) */
+@media (max-width: 340px), (max-height: 700px) { .home-suggest > .row:nth-child(n+3) { display: none; } }
+.home-actions { display: flex; flex-direction: column; gap: 0; margin-top: 2px; }
 
-/* Textknöpfe am rechten Kartenrand ohne zusätzlichen Innenabstand */
-.home-link { margin: -6px -8px -6px 0; gap: 2px; }
-.home-link .icon { color: var(--muted); }
-.card-title-right .home-link { font-size: 15px; }
+/* Textaktion (.text-link; .is-ink = Nebenaktion in Tinte) – kompakte Optik, 44-px-Trefferfläche über ::after statt negativer Ränder */
+.home-textlink { position: relative; display: inline-flex; align-items: center; gap: 2px; flex: none; min-height: 22px; white-space: nowrap; transition: opacity var(--dur-fast); }
+.home-textlink::after { content: ""; position: absolute; inset: -11px -8px; }
+.home-textlink.is-ink { color: var(--ink); }
+.home-textlink .icon { color: var(--muted); }
+.home-textlink:active { opacity: 0.6; }
 
-/* ---------- Essen ---------- */
-.home-kcal { font-size: 17px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-.home-kcal.over { color: var(--muted); font-weight: 500; }
-.home-nogoals { gap: 12px; }
-.home-chips .chip { max-width: 220px; }
-.home-chips .chip .ellipsis { max-width: 200px; display: inline-block; }
+/* ---------- 2×2-Kacheln: KALORIEN · PROTEIN · GEWICHT · WOCHE (Trainingsvolumen) ----------
+   Alle vier in derselben Fläche (--surface-on-bg) und im selben Aufbau (Label + Icon · Zahl · Versal-Unterzeile · Balken) aus app.css, die Reihe in der
+   40-px-Kachelzahl: KALORIEN zeigt die Zahl allein („2.045“, die Einheit versal in „VON 2.400 KCAL“ – wie die Vorschau „750 / VON 2.400 KCAL“), PROTEIN
+   nennt sie in Zahl UND Ziel-Zeile („133 g / VON 160 G“ wie die Vorschau „48g / VON 160 G“), WOCHE ab
+   1 t in Tonnen („7,5 t“ statt „7.450 kg“) – so bleibt jede Zahl unter der Schwelle, ab der ui.statTile die Reihe auf 34 px senkt (.is-long). Nur ohne
+   kcal-Ziel trägt KALORIEN „kcal“ an der Zahl und long. Zustände und Einheiten-Regel kommen aus dem Kern (statTile({ state }), subValue/overSub): erreicht =
+   Limette-Balken + Glyphe in Limette-Tinte (kein ✓-Ring), drüber = voller neutraler Balken; der MOMENT des Erreichens lässt die Glyphe einmal poppen (home.js). */
+@media (max-width: 360px) { .home-sub-unit { display: none; } } /* „−0,3 KG IN 7 TAGEN“ → „−0,3 IN 7 TAGEN“: mit versaler Einheit ≈ 117–122 px Text – in der 122-px-Kachel (360) zu knapp, in 102 px (320) zu breit; „81,1 kg“ steht direkt darüber */
 
-/* ---------- Gewicht ---------- */
-.home-weight-top { align-items: center; gap: 12px; }
-.sparkline { color: var(--ink); flex: none; }
-.sparkline .chart-path { stroke-width: 1.75; }
+/* ---------- Karte Essen: Titelzeile „Essen ›“ ist tippbar (ui.cardTitle) ---------- */
+.home-food .card-title-row.tappable { position: relative; border-radius: var(--radius-xs); transition: opacity var(--dur-fast); }
+.home-food .card-title-row.tappable::after { content: ""; position: absolute; inset: -10px -8px; } /* Titel 24 + 2 × 10 = 44 px Trefferfläche ohne höhere Karte */
+.home-food .card-title-row.tappable:active { opacity: 0.6; }
+.home-card-chev { color: var(--muted); }
 
-/* ---------- Ersteinrichtungs-Hinweise ---------- */
-.home-hint { gap: 6px; }
-.home-hint .card-title { font-size: 15px; }
-.home-hint .card-title-row .icon-btn { margin: -10px -12px -10px 0; color: var(--muted); }
-.home-hint-text { font-size: 15px; color: var(--muted); }
-.home-hint-action { align-self: flex-start; margin-left: -8px; }
+/* ---------- Essen: Kopf mit Tagesrest „1.245 kcal übrig“ · Zuletzt-Zeile · Foto | Barcode ----------
+   Zuletzt = Zeile der Essen-Liste (ui.listRow: Bild 44 · Name in bis zu zwei Zeilen wie .food-entry in food.css – vorher kappte die Ellipse den Nutzertext
+   mitten im Wort, „Vollkornbrot mit Hütten…“, bei 320 px „Vollkornbrot mit …“ · „Zuletzt · ≈ 445 kcal“ · neutraler Plus-Ring 32 wie in den
+   Maschinenzeilen; die ganze Zeile trägt mit 1 Tipp ein). Zeile ≥ 60 px wie die Maschinenzeilen im Hero, höher nur bei langen Namen. Darunter Foto | Barcode
+   als zwei gleich breite neutrale Zweitknöpfe (.btn-secondary.btn-sm, 40 px) – Türkis trägt auf Heute nur „Maschine scannen“; zwei Hälften statt einer
+   Pillenreihe, nichts läuft an der Kartenkante ab */
+.home-food { gap: 12px; }
+.home-recent .row-inner { min-height: 60px; }
+.home-recent .row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; overflow-wrap: break-word; } /* = food.css .food-entry .row-title */
+.home-recent .row-right { display: flex; align-items: center; } /* Plus-Ring ohne Grundlinien-Versatz mittig zur Zeile */
+.home-food-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.home-food-actions > .home-food-btn { width: 100%; min-width: 0; gap: 8px; }
 
-/* ---------- Gewichtseingabe (weightEntry) ---------- */
+/* ---------- Hinweis-Gruppe (.card.home-hints, home.js hintGroup): Gewicht-Zeile + Hinweise als Zeilen EINER Karte unter der Essen-Karte ----------
+   Referenz 1 / iOS inset-grouped: EINE Hauptkarte (Essen), darunter eine leise Gruppe – vorher standen „Schon gewogen?“ und „Als App installieren“ als
+   zwei gleich laute Einzelkarten (64 px, Ring 36, Titel 700) da und lasen sich wie Hauptkarte Nr. 3 und 4. Takt der Profil-Listen (.card.settings-list):
+   Polster 4 px oben/unten, Zeilen 56 px, Haarlinie ab der Textkante (Ring 32 + 12 = 44 px), 20 px Abschnittsabstand davor (Seitenlücke 12 + 8 wie
+   .section-title-row). Zeile: Icon-Ring 32 (Glyphe 16 in Tinte wie im Profil) · Titel 15/600 + Unterzeile 13 · rechts „Wie zuletzt“/„Rückgängig“ als
+   EINE graue Pille (weightEntry.weightAction) bzw. × als leiser 28-px-Ring. Die ganze Zeile ist tippbar (::after des Hauptknopfs, die Zeile ist der
+   Bezugsrahmen, seitlich bis an die Kartenkante) und dimmt beim Druck wie die Profil-Zeilen; Pille und × liegen darüber. Texte brechen bei 320 px lieber
+   ausgeglichen um, als abgeschnitten zu werden. Nach dem Speichern 5 s „✓ Gespeichert · +0,3 kg seit gestern · Rückgängig“, dann klappt die Zeile zu
+   (home.js collapseWeight; als einzige Zeile die ganze Karte). Der Haken steht im NEUTRALEN Ring in Tinte (.home-saved-check): Speichern ist eine
+   Bestätigung wie ein Toast, kein Erfolg – sonst stünden mit „Weiter!“-Pille und Woche-Kachel drei Limette-Signale zugleich da. */
+.card.home-hints { gap: 0; padding-top: 4px; padding-bottom: 4px; margin-top: 8px; --row-indent: 44px; }
+.home-hint-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; }
+.home-hint-row + .home-hint-row::before { content: ""; position: absolute; top: 0; left: var(--row-indent); right: 0; height: 1px; background: var(--hairline); pointer-events: none; transition: opacity var(--dur-slow) var(--ease); }
+.home-hint-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; color: var(--ink); transition: opacity var(--dur-fast); }
+button.home-hint-main::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--inset)); right: calc(-1 * var(--inset)); } /* ganze Zeile = Trefferfläche */
+button.home-hint-main:active { opacity: 0.55; } /* Druck wie .setting-row.tappable im Profil */
+.home-hint-main > .icon-ring { color: var(--ink); } /* Zeilen-Glyphen in Tinte auf --surface-2 wie die Profil-Listen (auch der Haken .home-saved-check) */
+.home-hints .insight-title { font-weight: 600; white-space: normal; text-wrap: balance; } /* 320 px: lieber zwei ausgeglichene Zeilen als „Kalorien- und Prot…“ */
+.home-hints .insight-sub { white-space: normal; text-wrap: balance; }
+.home-hint-link { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; font-size: var(--fs-caption); line-height: 1.3; }
+.home-weight-act { position: relative; z-index: 1; flex: none; }
+.home-hint-close { position: relative; z-index: 1; width: 28px; height: 28px; } /* Glyphe in --muted (Icon-Ring neutral) – leiser als die Zeile */
+.home-hint-close::after { content: ""; position: absolute; inset: -8px; } /* 44 px Trefferfläche */
+.home-hints.is-leaving, .home-hint-row.is-leaving { min-height: 0; overflow: hidden; pointer-events: none; } /* Zuklappen bis 0 (home.js collapseWeight) */
+.home-hint-row.is-leaving + .home-hint-row::before { opacity: 0; } /* sonst wanderte die Haarlinie der nächsten Zeile an die Kartenoberkante */
+/* Install-Karte (keine Daten, nicht installiert) und Install-Sheet: 3 Schritte aus INSTALL_STEPS – derselbe Baustein wie in den Einstellungen
+   (Icon-Ring 36 mit Glyphe in Tinte · Satz 15/400) · im Sheet EIN Satz in Fließtextgröße statt Kleingedrucktem */
+.home-install { gap: 12px; }
+.home-install-steps { display: flex; flex-direction: column; gap: 14px; }
+.home-install-step { display: flex; align-items: center; gap: 14px; font-size: var(--fs-body); line-height: 1.35; }
+.home-install-step .icon-ring { color: var(--ink); }
+.home-install-text { min-width: 0; text-wrap: pretty; } /* kein einzelnes Wort in Zeile 2 */
+.home-install .btn { align-self: flex-start; }
+.home-install-sentence { color: var(--muted); text-wrap: pretty; }
+.home-install-note .home-textlink { align-self: flex-start; }
+
+/* ---------- Gewichtseingabe (weightEntry; Stepper-Stil aus app.css) ---------- */
 .wentry { display: flex; flex-direction: column; gap: 4px; }
-.wentry-compact .stepper { padding: 0 8px; }
-.wentry-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
-.wentry-status { font-size: 13px; color: var(--muted); }
-.wentry-status.saved { color: var(--muted-strong); font-weight: 500; animation: wentryIn 300ms var(--ease); }
+.wentry .stepper { margin: 0 -6px; } /* sichtbare 44-px-Kreise der 56-px-Knöpfe bündig mit der Textkante der Karte/des Sheets */
+/* manual (Sheet „Gewicht eintragen“ auf Heute): unter der Zahl nur die Änderung zum letzten Eintrag, mittig */
+.wentry-hint { min-height: 20px; margin-top: 4px; font-size: var(--fs-body); line-height: 1.3; color: var(--muted); text-align: center; }
+.wentry-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--h-ctl); } /* = Höhe der Pille: blendet sie nach dem Rückgängig-Fenster aus, springt die Karte nicht */
+.wentry-status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-caption); line-height: 1.3; font-weight: 400; color: var(--muted); }
+.wentry-status.saved { color: var(--ink); font-weight: 600; } /* Haken = gespeichert = erledigt = Limette */
+.wentry-status.just { animation: wentryIn var(--dur-slow) var(--ease); }             /* .just nur direkt nach dem Speichern (weightEntry) */
+.wentry-status.just .wentry-check { animation: pop var(--dur-slow) var(--ease); }
 @keyframes wentryIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
-.wentry-same { margin: -4px -8px -4px 0; }
+/* „Wie zuletzt“ / „Rückgängig“ / „Speichern“ (weightEntry.weightAction, Gewicht-Screen UND Gewicht-Zeile auf Heute): EINE graue Pille (.btn-secondary.btn-sm,
+   40 px, Trefferfläche 48 über .btn-sm::after) statt einer grauen Pille auf Heute und eines türkisen Textknopfs auf Gewicht. Alle Wörter liegen im selben
+   Rasterfeld, nur das aktuelle ist sichtbar – die breiteste Fassung bestimmt die Breite: beim Wechsel bleiben Form, Farbe und Breite gleich */
+.btn.wentry-act { display: inline-grid; justify-items: center; flex: none; white-space: nowrap; } /* nie „Wie / zuletzt“: bei 320 px bricht der Text daneben um */
+.wentry-act > .wentry-act-word { grid-area: 1 / 1; }
+.wentry-act > .is-ghost { visibility: hidden; }

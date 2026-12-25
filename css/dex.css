@@ -1,85 +1,204 @@
-/* GymDex – Stile für die Views 'dex' (Sammlung) und 'dexDetail' (Maschinen-Detail). Gemeinsame Bausteine stehen in app.css.
-   Grün nur: Level-Balken, PR-Tag, Heute-Punkt (SPEC §0.7). */
+/* GymDex – Stile für die Views 'dex' (Sammlung) und 'dexDetail' (Maschinen-Detail). Bausteine und Tokens stehen in app.css.
+   Farbregeln: Limette nur Level/PR, Türkis nur Aktion/Fokus/Auswahl. Einzige Farbwerte in dieser Datei: die sechs Gruppen-Paletten
+   der getönten Dex-Karten (Twist §6, vom Orchestrator freigegeben) samt ihren Scope-Tokens --grad-ink-soft/--grad-track – in Hell und Dunkel identisch.
+   Das #000 der Foto-Maske (.dex-card-photo) ist keine sichtbare Farbe: eine Maske wertet nur die Deckkraft aus (wie .chips-scroll in app.css). */
 
-/* ---------- Dex: Suche + Werkzeugleiste ---------- */
-.dex-search { display: flex; align-items: center; gap: 4px; }
+/* ---------- Dex: Kopf-Knöpfe, Suche, Filter ---------- */
+/* Sortieren = .icon-btn im Kopf neben der Lupe; weicht die Sortierung vom Standard „Zuletzt“ ab, zeigt ein türkiser Punkt (Auswahl) den Zustand */
+.dex-sort-btn.is-custom::before { content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--cta); box-shadow: 0 0 0 2px var(--surface-on-bg); }
+.dex-search { display: flex; align-items: center; gap: 8px; }
 .dex-search-input { flex: 1; min-width: 0; }
 .dex-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-.dex-toolbar { display: flex; align-items: center; gap: 8px; }
-.dex-toolbar .chips-scroll { flex: 1; min-width: 0; margin: 0 0 0 -16px; padding: 2px 8px 2px 16px; }
-.dex-sort { flex: none; max-width: 46%; }
-.dex-sort span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* .dex-toolbar = nur noch die Filter-Chips: .chips-scroll aus app.css läuft beidseitig bis zum Bildschirmrand und blendet dort weich aus (Maske).
+   Die Chips tragen nur den Namen – kein Zähler, kein Punkt; der Wochen-Stand der Gruppe steht nach dem Filtern im Kopf (dex.js). */
 
-/* ---------- Dex: Raster + Karten ---------- */
-.dex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.card.dex-card { gap: 0; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.dex-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.dex-card-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
-.dex-card-body { display: flex; align-items: center; gap: 2px; padding: 8px 2px 8px 12px; min-height: 60px; }
-.dex-card-text { flex: 1; min-width: 0; }
-.dex-card-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; line-height: 1.3; }
-.dex-card-name-text { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; } /* 2 Zeilen statt „T-Bar …“ */
-.dex-card-name .tag { margin-left: 0; flex: none; }
-.dex-card-dot { flex: none; }
-.dex-card-sub { font-size: 13px; line-height: 1.3; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dex-card-plus { position: relative; flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
-.dex-card-plus::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--surface-2); }
-.dex-card-plus:active::before { background: var(--hairline-strong); }
-.dex-card-plus .icon { position: relative; }
-.dex-card-level { border-radius: 0; flex: none; }
-.dex-empty-filter { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; text-align: center; color: var(--muted); font-size: 15px; }
+/* ---------- Dex: Liste getönter Karten (eine Spalte; Gruppen-Karten tragen zusätzlich .grad-cta aus app.css – weißer Level-Balken, Scope-Tokens;
+   das Verlaufsbild selbst setzt die [data-group]-Regel unten). Aufbau wie die Bildkarten der Referenz 1:
+     .dex-card-photo:  Foto als Anschnitt rechts – 42 % breit, volle Höhe bis zum Kartenrand (Rundung über overflow der Karte), links per Maske weich
+                       in den Verlauf ausgeblendet (deckend ab 60 % seiner Breite); ohne Foto .dex-card-mark = Hantel 112 px als Wasserzeichen (Deckung .18)
+     .dex-card-text:   Pille „LEVEL 4“ (+ ein Tag) oben · Name + Meta + Level-Balken unten bündig; höchstens 64 % breit = endet, bevor das Foto deckend wird
+     .dex-card-plus:   der einzige Kreis „+“ unten rechts über dem Foto (Unterkante = Unterkante des Level-Balkens), weicher Schatten
+   Mindesthöhe 160 px (16 + 22 + 12 + 2 × 25,2 + 4 + 19,5 + 12 + 5 + 16 ≈ 157): alle Karten gleich hoch, auch mit zweizeiligem 24-px-Namen –
+   die Meta-Zeile bricht nie um (Ellipse am Datum). ---------- */
+.dex-list { display: flex; flex-direction: column; gap: 12px; }
+.card.dex-card { position: relative; overflow: hidden; min-height: 160px; padding: var(--inset); gap: 0; border-radius: var(--radius-lg); cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform var(--dur-fast) var(--ease); }
+.card.dex-card:active:not(:has(.dex-card-plus:active)) { transform: scale(0.98); } /* Tipp aufs „+“ drückt nur den Knopf, nicht die Karte */
+.dex-card-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 42%; height: 100%; object-fit: cover; pointer-events: none; -webkit-mask-image: linear-gradient(to right, transparent, #000 60%); mask-image: linear-gradient(to right, transparent, #000 60%); }
+.dex-card-mark { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--ink); opacity: 0.18; pointer-events: none; } /* in Kartentinte: auf jedem Verlauf und auf der neutralen Karte gleich zurückhaltend */
+.dex-card-mark .icon { display: block; }
+.dex-card-text { position: relative; z-index: 1; flex: 1; min-width: 0; max-width: 64%; display: flex; flex-direction: column; }
+.dex-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: auto; padding-bottom: 12px; } /* margin-bottom: auto schiebt Name, Meta und Balken an den Fuß */
+/* Pille „LEVEL 4“ und Tag gleich hoch (--h-tag wie jede Pille der App); kurz genug, dass nie eine Ellipse entsteht – kein overflow/text-overflow */
+.pill.dex-card-pill, .tag.dex-card-tag { height: var(--h-tag); padding: 0 10px; margin-left: 0; flex: none; white-space: nowrap; }
+.pill.dex-card-pill { font-size: var(--fs-label); line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; } /* auch ohne Gruppe Label-Schrift (on-grad-light setzt sie nur auf Verläufen) */
+/* NEU = gefüllte Pille in Kartentinte mit hellem Text (Referenz 1: dunkle Status-Pille auf dem Verlauf) wie das PR-Tag der Beine-Karten – Status als Fläche,
+   kein 1,5-px-Umriss neben gefüllten Pillen. Text 15–19 : 1, Fläche gegen beide Verlaufsenden ≥ 5 : 1; ohne Gruppe Tinte/--on-ink der Seite (Hell schwarz, Dunkel weiß).
+   PR bleibt Limette (.tag.accent). */
+.tag.dex-card-new { background: var(--ink); color: var(--on-ink); }
+/* Name: EINE Größe für die ganze Liste (24/900), bis zu zwei ausgeglichene Zeilen. .long (≥ 20 Zeichen oder ein Wort ≥ 15, dex.js nameClass) 20 px;
+   .compound trennt lange Komposita per Silbentrennung (lang="de") statt „Bauchmuskelmaschin/e“. Nutzertext: kein Uppercase.
+   Unterlängen: die enge Zeile 1.05 lässt der letzten Zeile nur ≈ 0,11 em unter der Grundlinie, overflow: hidden (für line-clamp) schnitt darum g/p/q/y ab
+   („Latzuq“; Segoe UI Black reicht 0,235 em tief, SF ≈ 0,21 em). 0,14 em Innenabstand unten mit gleich großem negativem Außenabstand geben der Unterlänge
+   Platz im Clip – Zeilenabstand, Abstand zur Meta-Zeile und Kartenhöhe bleiben gleich. */
+.dex-card-name { min-width: 0; font-size: var(--fs-sheet); line-height: 1.05; font-weight: 900; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.dex-card-name.long { font-size: var(--fs-title); }
+.dex-card-name.compound { -webkit-hyphens: auto; hyphens: auto; }
+/* Meta EINE Zeile wie auf allen Karten (gleich hohe Karten): nie umbrochen, im Notfall Ellipse am Datum; .9 statt .8: dunkle Verlaufsenden sonst < 4,5:1 */
+.dex-card-meta { min-width: 0; margin-top: 4px; font-size: var(--fs-body); line-height: 1.3; font-weight: 700; opacity: 0.9; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dex-card-when.neglected { font-weight: 900; } /* vernachlässigt (stats.neglected, ≥ 14 Tage): das Datum („3. Dez.“, format.fmtWhen) schwerer gesetzt – typografischer Ersatz für muted-strong (SPEC §11) */
+/* 320-px-Geräte: Textspalte nur ≈ 159 px – Name eine Stufe kleiner („Schulterpresse“ bleibt ganz), Meta 13 px („14 Trainings · vor 6 Tagen“ ohne Ellipse)
+   mit gleicher 19,5-px-Zeile wie 15/1.3 – die Karten behalten ihre Kanten */
+@media (max-width: 359px) {
+  .dex-card-name { font-size: var(--fs-title); }
+  .dex-card-name.long { font-size: var(--fs-row); }
+  .dex-card-meta { font-size: var(--fs-caption); line-height: 1.5; }
+}
+.card.dex-card .icon-btn.dex-card-plus { position: absolute; z-index: 2; right: var(--inset); bottom: var(--inset); width: 32px; height: 32px; background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-segment); } /* einziger Kreis der Karte, in Kartentinte: Weiß .92 (app.css .card.grad-cta .icon-btn) hätte auf den hellen Verlaufsenden nur 1,2–3,4:1, Tinte 5,1–13,4:1; trägt auch auf hellen und dunklen Fotos */
+.card.dex-card .icon-btn.dex-card-plus:active { background: var(--ink); opacity: 0.8; } /* gedrückt: bleibt Tinte (app.css würde auf --surface-3 wechseln – weißes Plus auf Hellgrau), dazu scale .97 aus app.css */
+.icon-btn.dex-card-plus::after { inset: -6px; } /* 44 px Trefferfläche (bleibt innerhalb der Karte: 16 px Rand) */
+.dex-card-level { margin-top: 12px; } /* .track 5 px: Level-Fortschritt, weiß auf Verläufen / Limette ohne Gruppe – so breit wie die Textspalte */
+.dex-empty-filter { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; text-align: center; color: var(--muted); font-size: var(--fs-body); text-wrap: balance; }
+
+/* Gruppen-Paletten (Twist §6): Verlauf + Tinte je Hauptgruppe (insights.mainGroup). Tinte ist an beiden Verlaufsenden ≥ 4,5:1 (geprüft).
+   --grad-track = Level-Track und dunkle Flächen, --grad-ink-soft = gedämpfte Tinte (Tags, Platzhalter-Icon). Hell- und Dunkel-Modus identisch. */
+.card.dex-card[data-group] { color: var(--ink); --grad-track: rgba(0, 0, 0, 0.18); --muted: var(--grad-ink-soft); --muted-strong: var(--ink); --surface-2: var(--grad-track); --cta-text: var(--ink); --accent-text: var(--ink); } /* --on-ink (Weiß) kommt aus .card.grad-cta – NEU-Text, „+“-Glyphe */
+.card.dex-card[data-group="back"] { background: linear-gradient(135deg, #4fe0cf, #27a596); --ink: #06201e; --grad-ink-soft: rgba(6, 32, 30, 0.7); }
+.card.dex-card[data-group="legs"] { background: linear-gradient(135deg, #e3f77a, #a9d64c); --ink: #1c2606; --grad-ink-soft: rgba(28, 38, 6, 0.7); }
+.card.dex-card[data-group="chest"] { background: linear-gradient(135deg, #f7b85a, #e68a1f); --ink: #2b1803; --grad-ink-soft: rgba(43, 24, 3, 0.7); }
+.card.dex-card[data-group="shoulders"] { background: linear-gradient(135deg, #c4b5ff, #8b6cff); --ink: #120c2e; --grad-ink-soft: rgba(18, 12, 46, 0.7); }
+.card.dex-card[data-group="arms"] { background: linear-gradient(135deg, #ffa6d6, #f0609f); --ink: #3a0f26; --grad-ink-soft: rgba(58, 15, 38, 0.7); }
+.card.dex-card[data-group="core"], .card.dex-card[data-group="cardio"] { background: linear-gradient(135deg, #8fe3ff, #38b6ec); --ink: #06283a; --grad-ink-soft: rgba(6, 40, 58, 0.7); }
+.card.dex-card[data-group="legs"] .tag.accent { background: var(--ink); color: var(--accent); box-shadow: none; } /* PR auf Limette: gefüllte Pille in Kartentinte mit Limette-Schrift – Limette auf Limette verschwände; NEU daneben nie (höchstens EIN Tag je Karte) */
+.card.dex-card:not([data-group]) .dex-card-pill { color: var(--muted); } /* ohne Gruppe: normale Karte (--surface/--ink), Level-Balken Limette (.fill.accent) */
 
 /* ---------- Dex: Sortier-Sheet ---------- */
 .dex-radios { display: flex; flex-direction: column; }
-.dex-radio { display: flex; align-items: center; gap: 12px; min-height: 56px; width: 100%; text-align: left; color: var(--ink); font-size: 17px; }
+.dex-radio { display: flex; align-items: center; gap: 12px; min-height: 56px; width: 100%; text-align: left; color: var(--ink); font-size: var(--fs-row); transition: opacity var(--dur-fast); }
+.dex-radio:active { opacity: 0.55; } /* gedrückt dimmen wie tippbare Zeilen (app.css .setting-row.tappable) – die Tap-Markierung des Systems ist abgeschaltet */
 .dex-radio + .dex-radio { border-top: 1px solid var(--hairline); }
 .dex-radio-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.dex-radio-sub { font-size: 13px; color: var(--muted); }
+.dex-radio-sub { font-size: var(--fs-caption); color: var(--muted); }
 .dex-radio[aria-checked="true"] .dex-radio-label { font-weight: 600; }
+.dex-radio-check { color: var(--cta-text); flex: none; } /* Haken = gewählt → Türkis-Text */
 .dex-radio-spacer { width: 22px; flex: none; }
 
-/* ---------- Detail: Seite, Hero, Titel ---------- */
-.dex-detail { padding-bottom: 84px; }
-body[data-view="dexDetail"] .header-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dex-hero-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
-.dex-title { display: flex; flex-direction: column; gap: 10px; }
+/* ---------- Detail: Seite, Hero, Titel (kein Glow) ---------- */
+/* Platz für die .float-cta unten: .page.has-float-cta aus app.css (dexDetail.js setzt die Klasse) – kein #view-Override mehr.
+   Kopf nur „‹ Dex“ + „···“: der Titel (h1 = Maschinenname) trägt .sr-only, sichtbar steht der Name einmal als .dex-name unter dem Foto. */
+/* Hero: Foto 4:3 (.photo-hero aus app.css) mit Kamera-Knopf unten rechts – dunkle, unscharfe Scheibe (--shade) statt Weiß .14, damit das weiße Icon
+   auch auf hellen Fotos trägt; ohne Foto ist die ganze Fläche der Knopf „Foto hinzufügen“ (flacher als das 4:3-Foto, Fläche direkt auf dem Grund) */
+.dex-hero { position: relative; }
+.icon-btn.translucent.dex-hero-btn { position: absolute; right: 12px; bottom: 12px; width: 36px; height: 36px; background: var(--shade); -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%); }
+.icon-btn.dex-hero-btn::after { inset: -4px; } /* 44 px Trefferfläche */
+.dex-hero-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 140px; border-radius: var(--radius); background: var(--surface-on-bg); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--ink); font-size: var(--fs-body); font-weight: 600; transition: transform var(--dur-fast) var(--ease); }
+.dex-hero-placeholder:active { transform: scale(0.98); }
+/* Titelblock = Seitentitel (Referenz 2 „QUICK AND DYNAMIC“: der Name steht ultrafett über den Kacheln): Name 34/900 (--fs-num-lg), −0.035em, Zeile 1.05,
+   bis zu zwei ausgeglichene Zeilen. Lange Namen (.long: ≥ 20 Zeichen oder ein Wort ≥ 15, dexDetail.js nameClass) 28, Komposita (.compound) mit Silbentrennung
+   (lang="de") statt „Beinstreckmaschin/e“; ≤ 360 px 28 bzw. 24. Nutzertext: kein Uppercase.
+   Rhythmus an Versalhöhe und Grundlinie: Foto → Name ≈ 20 (Seitenlücke 12 + Oberlänge der 1.05-Zeile ≈ 6–8), Name → Tags 8 (gap; Unterlängen behalten Luft),
+   Tags → Level-Karte 20 (8 Rand + 12 Seitenlücke) – die Tags kleben am Namen, zur Karte ist der Abstand deutlich größer (Referenz 1, Yoga-Detail).
+   Kein min-height mehr (es wirkte als sichtbarer Abstand): die Trefferflächen liegen in ::after – der Name reicht 8 px nach oben in die Seitenlücke (bis 4 px
+   unter das Foto), die Tags 18 px nach unten in Rand + Lücke (2 px vor der Level-Karte), die 8-px-Lücke teilen sich beide zur Hälfte; nichts überlappt.
+   Beim Scrollen übernimmt die kompakte Kopfleiste (app.css .header-compact, ui.compactBar aus dexDetail.js) den Namen, sobald er oben verschwunden ist.
+   Gedrückt: Name und Tags Deckung .6 (Text direkt auf dem Grund, keine Fläche, die eine Stufe tiefer gehen könnte). */
+.dex-title { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .dex-name-wrap { display: flex; flex-direction: column; gap: 4px; }
-.dex-name { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; text-align: left; color: var(--ink); font-size: 22px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.2; }
-.dex-name span { min-width: 0; overflow-wrap: anywhere; }
-.dex-name .icon { color: var(--muted); }
-.dex-rename { font-size: 22px; font-weight: 700; width: 100%; }
+.dex-name { position: relative; display: inline-flex; align-items: center; gap: 10px; max-width: 100%; text-align: left; color: var(--ink); font-size: var(--fs-num-lg); font-weight: 900; letter-spacing: -0.035em; line-height: 1.05; transition: opacity var(--dur-fast); }
+.dex-name::after { content: ""; position: absolute; inset: -8px 0 -4px; } /* 35,7 + 12 ≈ 48 px Trefferhöhe (eine Zeile) */
+.dex-name span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.dex-name.long { font-size: var(--fs-num-sm); letter-spacing: -0.03em; }
+.dex-name.compound span { -webkit-hyphens: auto; hyphens: auto; }
+.dex-name .icon { color: var(--muted); flex: none; }
+/* (0,2,1) nach app.css: schlägt input[type="text"].text-input-inline (17 px/600) – das Feld bleibt so groß wie der Name; −4 px oben/unten: die 52-px-Feldhöhe
+   schiebt die Tags beim Umbenennen nur um ≈ 8 px (Zeile 35,7 → Feld 44), Fokusring 8 px vom Foto und 4 px von den Tags frei */
+input[type="text"].dex-rename { font-size: var(--fs-num-lg); font-weight: 900; letter-spacing: -0.035em; width: 100%; margin: -4px 0; }
+input[type="text"].dex-rename.long { font-size: var(--fs-num-sm); letter-spacing: -0.03em; }
+@media (max-width: 360px) {
+  .dex-name, input[type="text"].dex-rename { font-size: var(--fs-num-sm); }
+  .dex-name.long, input[type="text"].dex-rename.long { font-size: var(--fs-sheet); }
+}
 .dex-merge-hint { display: flex; align-items: center; gap: 4px; }
-.dex-chips-ro { width: 100%; min-height: 44px; align-content: center; text-align: left; }
-.dex-chips-ro .chip { pointer-events: none; }
-.dex-chip-cat { color: var(--muted); border-style: dashed; }
+.dex-tags { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; text-align: left; transition: opacity var(--dur-fast); } /* Muskel-Gruppe · 10 px · Kategorie, Tipp → Sheet */
+.dex-tags-mus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } /* Muskeln untereinander 6 px; bricht die Reihe um, beginnt die Kategorie bündig an der Textkante (kein Einzug) */
+.dex-tags::after { content: ""; position: absolute; inset: -4px 0 -18px; } /* 4 + 22 + 18 = 44 px Trefferhöhe (eine Tag-Reihe), ohne die Fläche des Namens zu berühren */
+.dex-name:active, .dex-tags:active { opacity: 0.6; }
+/* Muskeln und Kategorie in Satzschreibung 13/600 in --muted-strong (Referenz 1: „Cardio“-Pille über „Yoga“) statt 11-px-Versalien in --muted, die unter dem
+   34/900-Namen wie Kleingedrucktes wirkten. Höhe bleibt --h-tag. Zwei Formen wie im Yoga-Detail der Referenz 1 („Cardio“ als klarer Umriss neben gefüllten
+   Elementen): Muskeln = Fläche OHNE Linie, Kategorie = reiner Umriss 1,5 px (die Stärke der Chips) ohne Fläche, 10 px abgesetzt (dexDetail.js, .dex-tags-mus).
+   Vorher trugen beide eine Linie und waren dunkel kaum zu unterscheiden (Kartenfläche + Haarlinie .08 gegen transparent + .16).
+   Muskelfläche: hell Weiß (--surface-on-bg; --surface-2 verschwände dort auf --bg), dunkel --surface-2 wie die Satz-Pillen (--surface-on-bg = Kartenfläche läge
+   dunkel fast auf dem Grund) – background-blend-mode: lighten nimmt je Farbkanal den helleren der beiden Tokens und wählt so ohne Theme-Selektor in jedem Modus die
+   sichtbare Fläche. Beide Regeln brauchen die Spezifität der Kern-Regel (0,4,0: .page > .dex-title .tag:not(.accent)), dex.css lädt danach. */
+.dex-tags .tag { margin-left: 0; padding: 0 10px; font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted-strong); }
+.page > .dex-title .tag:not(.accent) { background: linear-gradient(var(--surface-2), var(--surface-2)), var(--surface-on-bg); background-blend-mode: lighten; box-shadow: none; }
+.page > .dex-title .tag.dex-tag-cat { background: transparent; box-shadow: inset 0 0 0 1.5px var(--hairline-strong); }
 
-/* ---------- Detail: Level, Trend, Chart, Rekorde, Historie ---------- */
-.dex-level { display: flex; flex-direction: column; gap: 8px; }
-.dex-level-title { font-size: 28px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.1; }
-.dex-trend { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted-strong); }
-.dex-trend .icon { color: var(--ink); }
+/* ---------- Detail: Level-Karte, Kacheln, Chart, Trainings-Verlauf ---------- */
+/* Level-Karte = .card.grad-accent aus app.css (Limetten-Verlauf, Tinte --on-accent – Level ist Limette, als Fläche in Hell und Dunkel gleich).
+   Raster wie eine Dex-Karte: links Pille „LEVEL“ über der Zahl 60/900, rechts der Ring 64 mittig daneben; darunter EINE Fortschrittszeile 15/700 über die
+   volle Kartenbreite (passt „Noch ≈ 10 Trainings bis Level 12“ auch bei 320 px). Auf dem Verlauf steht kein Text unter 15 px (Spec §2): das Label ist eine
+   .pill.on-grad-light, die Ring-Prozentzahl 15 px. Ring: Spur = gescopte --surface-2 (Schwarz .18), Füllung = Kartentinte statt Limette auf Limette. */
+.card.dex-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "pill ring" "num ring" "sub sub"; align-items: end; column-gap: 16px; row-gap: 8px; --ring-fill-accent: var(--ink); }
+.dex-level-pill { grid-area: pill; justify-self: start; align-self: start; }
+.dex-level-num { grid-area: num; transform-origin: left center; } /* „pop“ beim Aufstieg wächst aus der Zahlkante, nicht aus der Mitte */
+.dex-level > .ring { grid-area: ring; align-self: center; }
+.dex-level > .ring .ring-text { font-size: var(--fs-body); }
+.dex-level-sub { grid-area: sub; min-width: 0; margin-top: 4px; font-size: var(--fs-body); line-height: 1.3; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 2×2 Kacheln (.stat-grid.dex-stats aus ui.statTile): den 28-px-Rand rechts am Label setzt der Kern nur noch mit Haken oder Icon (.has-mark) – ohne bleibt
+   die volle Breite, „Bestes Volumen“ / „Längste Dauer“ / „Höchste Stufe“ stehen auch bei 320 px einzeilig. REKORD trägt darum als einzige Kachel eine Glyphe:
+   den Pokal in --muted wie die Kacheln im Kalender und auf Heute (kurzes Label, passt neben den Rand); ist der Rekord frisch, wird der Pokal Limette-Tinte und
+   poppt (Kern: erreicht MIT Glyphe = .stat-icon.is-reached.pop, wie WOCHE auf Heute – kein ✓-Ring an seiner Stelle). Kacheln ohne Glyphe zeigen erreicht den ✓-Ring.
+   .is-settled (dexDetail.js settle): der Pop lief für diesen Rekord schon – jeder Store-Neuaufbau (Satz ändern, Schrittweite, Rückgängig) setzt die Kacheln
+   neu, ohne die Sperre ploppte derselbe Rekord jedes Mal wieder auf (Spec §5.3: Erfolgsmomente einmalig). .stat-check animiert der Kern ohne .pop. */
+.dex-stats > .stat-tile.is-settled > .pop, .dex-stats > .stat-tile.is-settled > .stat-check { animation: none; }
+/* Trend-Pille im Kern-Kopf (ui.chartHead, rechts): aufwärts = .pill.cta (Türkis = Fortschritt), abwärts und „Stabil“ neutral – nichts ist rot */
+.dex-trend-pill.down, .dex-trend-pill.flat { color: var(--muted-strong); }
 .dex-chart { min-height: 60px; }
-.dex-records .row-title { font-size: 15px; }
-.dex-history-group + .dex-history-group { margin-top: 6px; }
-.dex-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
-
-/* ---------- Detail: feste Leiste unten ---------- */
-.dex-bottom { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); z-index: 15; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--hairline); }
-.dex-bottom-inner { max-width: 560px; margin: 0 auto; display: flex; gap: 10px; }
-.dex-bottom-inner .btn-primary { flex: 1; }
-.dex-cam-btn { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--surface-2); color: var(--ink); display: flex; align-items: center; justify-content: center; }
-.dex-cam-btn:active { background: var(--hairline-strong); }
-body[data-view="dexDetail"] .toast-host { bottom: calc(var(--tabbar-h) + var(--safe-b) + 86px); }
+/* Trainings-Verlauf: ein Block je Training (Kopf „Heute · Pull“ + Volumen, darunter die Sätze als Pillen), Haarlinie zwischen den Blöcken */
+.dex-history-group { display: flex; flex-direction: column; gap: 10px; }
+.dex-history-group + .dex-history-group { margin-top: 2px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.dex-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.dex-history-day { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: 700; }
+.dex-history-type { font-weight: 400; color: var(--muted); }
+.dex-history-sum { flex: none; font-size: var(--fs-caption); font-weight: 600; color: var(--muted); }
+.dex-sets { display: flex; flex-wrap: wrap; gap: 10px 8px; } /* Zeilenabstand 10: die 44-px-Trefferflächen (± 5 px) überlappen nicht */
+.dex-set { position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--h-chip); padding: 0 12px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--ink); font-size: var(--fs-body); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; transition: transform var(--dur-fast) var(--ease), background var(--dur-fast); }
+.dex-set::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; } /* 44 px Trefferhöhe */
+.dex-set:active { transform: scale(0.96); background: var(--surface-3); }
+/* Rekorde wie im Satz-Sheet (HEUTE-Reihe, scan.css .sset-sets): EINE Darstellung je Bedeutung, Limette voll oder gar nicht (Referenz 2). Jede Pille bleibt
+   neutral (--surface-2, gedrückt --surface-3); ein Tagesrekord (prIds, .is-pr – bewusst ohne eigene Fläche) trägt die Marke „PR“ = .tag.accent (volle Limette,
+   22 px). Voll Limette ist allein der AKTUELLE Rekord (.is-record: der Satz, der den Wert der REKORD-Kachel zuerst erreicht hat – stats.recordId, dexDetail.js),
+   seine Marke dann in Tinte wie app.css .chip.accent .tag.accent; stammt er noch aus Training 1 (Basis, kein PR), ist die Pille gefüllt ohne Marke.
+   Die frühere Tönung (--accent-soft über --surface-2) wurde dunkel Oliv, hell blasses Salbei.
+   Pille mit Marke rechts 6 statt 12 px: die 22-px-Marke sitzt konzentrisch in der 34-px-Pille (6 px oben, unten und rechts). */
+.dex-set.is-record, .dex-set.is-record:active { background: var(--accent); color: var(--on-accent); }
+.dex-set > .tag { margin-left: 0; } /* Abstand zur Zahl = gap 6 px (im Satz-Sheet 4 + 2) */
+.dex-set:has(> .tag) { padding-right: 6px; }
+.dex-set.is-record > .tag.accent { background: var(--on-accent); color: var(--accent); }
+/* Schwebende Aktion: „Satz loggen“ allein über die volle Breite (.float-cta aus app.css) mit dem Türkis-Glow des Kerns (--shadow-cta). dexDetail ist ein
+   Push-Screen ohne Tab-Leiste und Scan-Kreis (app.css, body[data-view="dexDetail"]) – der Knopf ist dort die einzige leuchtende Fläche unten. */
 
 /* ---------- Detail: Sheets (Satz ändern, Menü) ---------- */
-.dex-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.dex-stepper-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.dex-steppers .stepper-btn { width: 48px; }
-.dex-steppers .stepper-value { font-size: 28px; padding: 2px 4px; }
-.dex-edit-machine { max-width: 60%; }
+/* „Satz ändern“: die Wert-Kacheln kommen aus dem Kern (ui.stepperTiles → .stepper-tiles in app.css, dieselben wie im Satz-Sheet: dreizeilig – Kopf mit
+   Schritt-Tag, die Zahl über die volle Breite, − und + darunter –, EINE Zahlgröße --fs-value für jede Maschine) – hier keine eigenen Kachelregeln.
+   Darunter „Datum“ und „Maschine“ als EIN Block wie iOS-Inset-Grouped (.dex-edit-rows): dieselbe Fläche (--surface-2) und Kante (--radius-sm) wie die Kacheln,
+   Abstand --sheet-gap – vorher standen die Zeilen nackt auf der Sheet-Fläche (zwei Flächensprachen, Formular-Look). Die Zeilen füllen die Blockbreite (Text
+   --inset eingerückt; Druckfläche und unsichtbares Datumsfeld reichen bis an den Rand), die Haarlinie läuft ab der Textkante bis zum rechten Rand (--row-indent).
+   Gedrückt: die Zeile eine Flächenstufe tiefer (--surface-3) statt Deckung .55 – wie eine iOS-Zelle. Wert rechts (.setting-value) mit Chevron; über der
+   Datumszeile liegt das unsichtbare Datumsfeld (Touch öffnet den System-Picker), sein Tastaturfokus als Innenring (der Block schneidet an seiner Rundung ab). */
+.dex-edit { gap: var(--sheet-gap); }
+.dex-edit-rows { border-radius: var(--radius-sm); background: var(--surface-2); overflow: hidden; }
+.dex-edit-rows > .setting-row { --row-indent: var(--inset); padding: 6px var(--inset); transition: background var(--dur-fast); }
+.dex-edit-rows > .setting-row:active { background: var(--surface-3); }
+.dex-edit-rows > .setting-row.tappable:active { opacity: 1; } /* app.css dimmt tippbare Zeilen – im Block zeigt die Fläche den Druck */
+.dex-edit-value { min-width: 0; max-width: 60%; }
+.setting-row.dex-edit-date:has(> .dex-edit-date-input:focus-visible) { box-shadow: inset 0 0 0 2px var(--cta); border-radius: var(--radius-sm); }
+input[type="date"].dex-edit-date-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; opacity: 0; cursor: pointer; }
+input[type="date"].dex-edit-date-input:focus { box-shadow: none; }
 .dex-file { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .dex-menu { display: flex; flex-direction: column; }
-.dex-menu-row { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; text-align: left; color: var(--ink); font-size: 17px; }
+.dex-menu-row { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; text-align: left; color: var(--ink); font-size: var(--fs-row); transition: opacity var(--dur-fast); }
+button.dex-menu-row:active { opacity: 0.55; } /* wie .dex-radio; die Schrittweiten-Zeile (div mit Segmenten) dimmt nicht */
 .dex-menu-row + .dex-menu-row { border-top: 1px solid var(--hairline); }
 .dex-menu-row .icon { color: var(--muted-strong); flex: none; }
 .dex-menu-row .grow { flex: 1; min-width: 0; }

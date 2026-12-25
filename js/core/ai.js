@@ -4,6 +4,8 @@
 import { getSettings } from './store.js';
 import { dataURLParts } from './img.js';
 import { MUSCLES, CATEGORIES, STANDARD_MACHINES } from './constants.js';
+import { round1, clamp, truncate } from './format.js';
+import { itemTotals } from './nutrition.js';
 
 const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
@@ -159,15 +161,81 @@ Return only JSON: {"matchId": string|null, "name_de": string, "category": string
   };
 }
 
-/** Mahlzeit schätzen (Foto). Rückgabe: { name, grams, kcal, protein, carbs, fat, items:[...] } – immer nur Vorschlag. */
-export async function estimateMeal(imageDataURL) {
-  const prompt = `Estimate the food on this photo for a calorie tracker. Return only JSON: {"name": string (short German name of the dish), "items": [{"name": string, "grams": number, "kcal": number, "protein": number, "carbs": number, "fat": number}], "grams": number, "kcal": number, "protein": number, "carbs": number, "fat": number} where the top-level numbers are the totals of the visible portion. Be realistic, integers only.`;
-  const r = await vision({ prompt, image: imageDataURL, timeoutMs: 10000, maxTokens: 500 });
-  const n = (v) => Math.max(0, Math.round(Number(v) || 0));
-  return {
-    name: String(r.name || 'Mahlzeit').trim(), grams: n(r.grams), kcal: n(r.kcal), protein: n(r.protein), carbs: n(r.carbs), fat: n(r.fat),
-    items: (Array.isArray(r.items) ? r.items : []).map((i) => ({ name: String(i.name || ''), grams: n(i.grams), kcal: n(i.kcal), protein: n(i.protein), carbs: n(i.carbs), fat: n(i.fat) })),
-  };
+// ---------- Mahlzeit: Foto und/oder Notiz → Bestandteile (Redesign §4.5) ----------
+const MEAL_MAX_ITEMS = 12;
+/** Text säubern: Whitespace zusammenziehen, auf max Zeichen kürzen (hart). Nicht-Text → ''. */
+const cleanText = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max).trimEnd() : '');
+
+/** Prompt-Kern (englische Anweisung, deutsche Ausgabe); Platzhalter werden ersetzt. Gemini und Anthropic bekommen denselben Text. Export nur zum Testen. */
+export function mealPrompt({ image = null, note = '', previous = [], answers = [], recentFoods = [] } = {}) {
+  const recent = (Array.isArray(recentFoods) ? recentFoods : []).map((r) => cleanText(typeof r === 'string' ? r : r && r.name, 40)).filter(Boolean).slice(0, 20);
+  const prev = (Array.isArray(previous) ? previous : []).filter((i) => i && i.name).slice(0, MEAL_MAX_ITEMS)
+    .map((i) => ({ name: cleanText(i.name, 40), grams: Math.round(Number(i.grams) || 0), kcal: Math.round(Number(i.kcal) || 0), protein: round1(i.protein), carbs: round1(i.carbs), fat: round1(i.fat), edited: !!i.edited }));
+  const ans = (Array.isArray(answers) ? answers : []).filter((a) => a && a.q).slice(0, 6).map((a) => ({ q: cleanText(a.q, 80), a: cleanText(a.a, 40) }));
+  const noteText = cleanText(note, 600).replace(/"/g, "'");
+  return `You estimate the nutrition of ONE meal for a German calorie tracker.
+Inputs: an optional photo, an optional user note, an optional previous estimate, optional answers, and the user's recent food names.
+Rules:
+- The user note is the highest-priority source: it overrides what the photo seems to show (counts, sizes, brands, "light", toppings, oil, sugar).${image ? '' : '\n- No photo is attached: estimate from the user note alone.'}
+- Use realistic German portion sizes. grams and kcal are integers; protein/carbs/fat have at most 1 decimal; kcal must be consistent with 4*protein + 4*carbs + 9*fat (±15 %).
+- Split the meal into 1–12 components (items). Prefer the user's recent food names exactly when they match: ${recent.length ? JSON.stringify(recent) : 'none'}.
+- If a previous estimate is given, keep every item marked edited=true with its name and grams unchanged and only re-estimate the others; add or remove items only when the note or answers require it. Previous: ${prev.length ? JSON.stringify(prev) : 'none'}
+- Answers to earlier questions: ${ans.length ? JSON.stringify(ans) : 'none'}
+- Ask at most ONE short German question (max 80 characters) ONLY if the answer would change kcal by more than 20 % (e.g. oil used, drink size, sugar in coffee), with 2–4 short options; otherwise question=null and options=[].
+- If there is no food in the photo and the note is empty: name="", items=[], confidence=0.
+- confidence is 0–1 for the overall estimate; each item has its own confidence.
+User note: "${noteText}"
+Return ONLY JSON matching exactly:
+{"name": string (short German dish name, max 40 characters),
+ "items": [{"name": string, "grams": number, "kcal": number, "protein": number, "carbs": number, "fat": number, "confidence": number}],
+ "confidence": number, "question": string|null, "options": string[]}`;
+}
+
+/**
+ * Deterministische Nachbearbeitung der KI-Antwort (pur, testbar): Zahlen ≥ 0, Gramm 1–5000, Bestandteile ohne Namen raus, max. 12,
+ * kcal je Bestandteil gegen 4·P + 4·KH + 9·F geprüft (Abweichung > 50 % → kcal = round(kcalCalc)), Konfidenzen 0–1 (fehlend je Bestandteil → Gesamtwert),
+ * question ≤ 80 Zeichen (leer → null, dann options = []), options ≤ 4 × 24 Zeichen (ohne Dubletten), name ≤ 40.
+ * Rückgabe { name, items, confidence, question, options } + Summen grams/kcal/protein/carbs/fat (= itemTotals(items), für alte Aufrufer).
+ */
+export function normalizeMealResult(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const n0 = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+  const conf = (v, fallback) => { const n = Number(v); return Number.isFinite(n) ? clamp(n, 0, 1) : fallback; };
+  const confidence = conf(r.confidence, 0);
+  const items = [];
+  for (const i of Array.isArray(r.items) ? r.items : []) {
+    if (!i || typeof i !== 'object') continue;
+    const name = cleanText(i.name, 40);
+    if (!name) continue;
+    const protein = round1(n0(i.protein)), carbs = round1(n0(i.carbs)), fat = round1(n0(i.fat));
+    let kcal = Math.round(n0(i.kcal));
+    const calc = 4 * protein + 4 * carbs + 9 * fat;
+    if (calc > 0 && Math.abs(kcal - calc) > 0.5 * calc) kcal = Math.round(calc); // Plausibilität: Ausreißer auf die Makro-Summe setzen
+    items.push({ name, grams: Math.round(clamp(n0(i.grams), 1, 5000)), kcal, protein, carbs, fat, confidence: conf(i.confidence, confidence) });
+    if (items.length >= MEAL_MAX_ITEMS) break;
+  }
+  const q = cleanText(r.question, 200);
+  const question = q ? truncate(q, 80) : null;
+  const seen = new Set();
+  const options = question
+    ? (Array.isArray(r.options) ? r.options : []).map((o) => truncate(cleanText(o, 60), 24)).filter((o) => o && !seen.has(o.toLowerCase()) && seen.add(o.toLowerCase())).slice(0, 4)
+    : [];
+  return { name: cleanText(r.name, 40), items, confidence, question, options, ...itemTotals(items) };
+}
+
+/**
+ * Mahlzeit schätzen (v2): Foto und/oder Notiz → Bestandteile mit Gramm und Makros, optional EINE Rückfrage. Immer nur Vorschlag.
+ * input = { image = null, note = '', previous = [], answers = [], recentFoods = [] } – oder nur die Bild-DataURL (alter Aufruf).
+ * Mindestens image oder note, sonst AIError('parse'). Rückgabe siehe normalizeMealResult. Bild und Notiz werden nie geloggt.
+ */
+export async function estimateMeal(input) {
+  const o = input && typeof input === 'object' ? input : { image: input || null };
+  const image = o.image || null;
+  const note = cleanText(o.note, 600);
+  if (!image && !note) throw new AIError('parse', 'Kein Foto und keine Notiz');
+  const prompt = mealPrompt({ image, note, previous: o.previous, answers: o.answers, recentFoods: o.recentFoods });
+  const r = await vision({ prompt, image, timeoutMs: 12000, maxTokens: 900 });
+  return normalizeMealResult(r);
 }
 
 /** Nährwert-Etikett lesen. Rückgabe: { name, brand, per100:{kcal,protein,carbs,fat}, servingG|null } */

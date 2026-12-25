@@ -1,14 +1,15 @@
 // GymDex Service Worker – App-Hülle offline (stale-while-revalidate), API-Aufrufe nur Netz.
 // Bei jeder Veröffentlichung CACHE hochzählen.
-const CACHE = 'gymdex-v2';
+const CACHE = 'gymdex-v10';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './css/app.css', './css/home.css', './css/scan.css', './css/dex.css', './css/food.css', './css/calendar.css', './css/weight.css', './css/settings.css',
+  './css/app.css', './css/home.css', './css/scan.css', './css/dex.css', './css/food.css', './css/meal.css', './css/calendar.css', './css/weight.css', './css/settings.css',
   './js/app.js',
   './js/core/store.js', './js/core/router.js', './js/core/ui.js', './js/core/format.js', './js/core/dates.js', './js/core/constants.js',
-  './js/core/stats.js', './js/core/workout.js', './js/core/nutrition.js', './js/core/ai.js', './js/core/camera.js', './js/core/barcode.js', './js/core/img.js', './js/core/off.js',
+  './js/core/stats.js', './js/core/workout.js', './js/core/nutrition.js', './js/core/ai.js', './js/core/camera.js', './js/core/barcode.js', './js/core/img.js', './js/core/off.js', './js/core/speech.js', './js/core/insights.js',
   './js/views/home.js', './js/views/scan.js', './js/views/dex.js', './js/views/dexDetail.js', './js/views/food.js', './js/views/calendar.js', './js/views/weight.js', './js/views/settings.js',
   './js/components/setSheet.js', './js/components/machinePicker.js', './js/components/amountSheet.js', './js/components/addFoodSheet.js', './js/components/daySheet.js', './js/components/weightEntry.js',
+  './js/components/mealSheet.js', './js/components/restTimer.js', './js/components/setFeedback.js', // fehlende Dateien brechen die Installation nicht (cache.add je Datei abgefangen)
   './vendor/zxing-browser.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg',
 ];

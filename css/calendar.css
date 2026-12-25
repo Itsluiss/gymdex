@@ -1,55 +1,120 @@
 /* GymDex – Stile für die View 'kalender' (js/views/calendar.js) und das Tag-Sheet (js/components/daySheet.js).
-   Gemeinsame Bausteine (.card, .daybox, .chips, .row, .chart …) stehen in app.css. Grün nur für trainierte Tage/Zielkästchen/Wochen-Haken. */
+   Nur Layout und Präfix-Klassen (Redesign-Spec §3.6, Twist §9) – alle Farben kommen als Tokens aus css/app.css:
+   Limette = trainierter Tag / Zielkästchen / Wochen-Haken / komplette Woche, Türkis = heute / aktuelle Woche / Glow.
+   Die Blöcke liegen direkt in .page (Lücke 12 px aus app.css), der Monatswechsel ‹ Dezember 2026 › steht im Kopf (header nav). */
 
-/* ---------- Seite ---------- */
-.cal-body { display: flex; flex-direction: column; gap: 12px; }
+/* Kopf: „Heute“ nur außerhalb des aktuellen Monats – unsichtbar statt entfernt, damit Titel und Kopf nicht springen */
+.cal-today-btn.is-hidden { visibility: hidden; }
 
-/* ---------- Wochenziel + Serie ---------- */
-.cal-week > .hstack { flex-wrap: wrap; row-gap: 2px; }   /* schmal (375 px, Ziel 5–6): Serie rutscht rechtsbündig in eine zweite Zeile statt „Diese Woche“ umzubrechen */
-.cal-week-left { gap: 8px; min-width: 0; }
-.cal-week-left .caption { white-space: nowrap; }
-.cal-week-count { font-size: 17px; white-space: nowrap; }
-.cal-goal-boxes { display: flex; gap: 4px; }
-.cal-goal-box { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--hairline-strong); background: var(--surface); }
-.cal-goal-box.filled { background: var(--accent); border-color: var(--accent); }
-.cal-streak { font-size: 13px; color: var(--muted-strong); white-space: nowrap; margin-left: auto; }
+/* ---------- Wochenziel + Serie (.card.cal-week, Innenabstand --inset) in zwei Zeilen: oben Eyebrow „Diese Woche“ + Serien-Pille, unten Kachelzahl
+   + „VON 4 TAGEN“ und rechts die Zielkästchen – die Pille teilt sich die Breite nur mit der Eyebrow, die Kästchen nur mit der Zahl ---------- */
+.cal-week { gap: 6px; }
+.cal-week-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--h-tag); }   /* Pillenhöhe auch ohne Serie: die Zahl steht mit und ohne Pille gleich hoch */
+.cal-week-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cal-week-count { flex: none; font-size: var(--fs-num); font-weight: 900; letter-spacing: -0.045em; }   /* .number-lg (tabular, condensed) auf Kachelzahl --fs-num wie .stat-value (schmale Telefone über das Token); das Label daneben sitzt auf der Grundlinie */
+.cal-week-of { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-week.reached .cal-week-count { color: var(--accent-text); }   /* Wochenziel erreicht = Limette als Text */
+.cal-goal-boxes { display: flex; gap: 6px; flex: none; margin-left: auto; align-self: flex-end; padding-bottom: 6px; }   /* rechts; Unterkante der Kästchen ≈ Grundlinie der 40-px-Zahl */
+.cal-goal-box { width: 16px; height: 16px; border-radius: 5px; background: var(--surface-3); transition: background var(--dur-slow) var(--ease); }
+.cal-goal-box.filled { background: var(--accent); }   /* erledigt = Limette */
 
-/* ---------- Monatsnavigation ---------- */
-.cal-month-nav { display: flex; align-items: center; gap: 4px; margin: -6px -10px 0; }
-.cal-month-title { flex: 1; text-align: center; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
-.cal-month-nav .icon-btn:disabled { opacity: 0.3; }
+/* ---------- Raster: 7 Spalten + 20-px-Spalte für den Wochen-Haken, bündig mit der Textkante der Karte (--inset, wie Legende und alle Karten) –
+   Kästchen ≈ 34 × 40 px bei 375 px (6 : 7, hoch wie die Kacheln der Datumsleiste auf Heute). Lücke 6 px: Platz für den Außenring von heute
+   (2 px Kartenfläche + 2 px Türkis, 2 px Luft zum Nachbarn) ---------- */
+.cal-grid-wrap { display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 20px; gap: 6px; align-items: center; }
+.cal-weekday { text-align: center; }
+/* EINE Zahlenlinie je Woche (Referenz 1, Datumsleiste: gleich große Zahlen, der Zustand steckt nur in der Fläche): die Tageszahl steht in jedem Zustand
+   13/700 an derselben Stelle, darunter nur an trainierten Tagen das Kürzel 11/700. padding-top = halbe Kästchenhöhe (7/6 × ½ Breite = 58,333 % –
+   Prozent-Polster beziehen sich auf die Spaltenbreite) − halbe Gruppe (13 + 3 + 11 = 27 px): Zahl + Kürzel stehen im trainierten Kästchen mittig, alle
+   übrigen Zahlen auf derselben Linie. Farben/Transition: .daybox in app.css; min-width 0: auf 320–375 px schrumpfen statt überlaufen */
+.cal-day { aspect-ratio: 6 / 7; flex-direction: column; justify-content: flex-start; gap: 3px; padding: calc(58.333% - 13.5px) 0 0; min-width: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.cal-day::after { content: ""; position: absolute; inset: -3px; }   /* Tippfläche bis in die halbe Lücke – die Flächen benachbarter Tage stoßen aneinander, keine tote Fuge */
+.cal-day-num { font-size: var(--fs-caption); font-weight: 700; line-height: 1; color: var(--muted-strong); font-variant-numeric: tabular-nums; }   /* = Zahl der Datumsleiste auf Heute (13/700) */
+.cal-day.today:not(.trained) .cal-day-num { color: var(--ink); }
+.cal-day.trained .cal-day-num { color: inherit; }
+.cal-day-code { font-size: var(--fs-label); font-weight: 700; line-height: 1; letter-spacing: 0.04em; opacity: 0.72; }   /* Kürzel unter der Zahl: die Fläche sagt „trainiert“, das Kürzel ergänzt die Art */
+.cal-day-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-top: 2.5px; opacity: 0.72; }   /* trainiert ohne Art: Punkt mittig auf der Kürzel-Zeile */
+.cal-day.future { opacity: 1; cursor: default; background: transparent; }   /* hebt button:disabled (Deckung .4, app.css) auf: gedämpft wird nur die Zahl (.45), nicht Kasten + Zahl doppelt (≈ .18); Zukunft = nur Haarlinie (.daybox.future) */
+.cal-day.future .cal-day-num { color: var(--muted); opacity: 0.45; }
+/* Flächen statt Gitter: vergangene Tage als gefüllte Kacheln (--surface-2, ohne Umriss) wie die Datumsleiste auf Heute, trainiert bleibt Limette.
+   Heute = Außenring mit Lücke in Kartenfläche aus app.css (.daybox.today, --ring-gap) */
+.cal-day:not(.trained):not(.future) { background: var(--surface-2); }
+.cal-day:not(.trained):not(.today):not(.future) { box-shadow: none; }
+/* Nachbarmonats-Tage in der ersten/letzten Zeile (calendar.js dayCell(key, true)) gedimmt wie im iOS-Kalender: ohne Fläche und Haarlinie, die Zahl in
+   --muted-strong mit Deckung .45 – auch an trainierten Tagen (Tage anderer Monate grau, die Markierung farbig). Trainiert = nur Kürzel bzw. Punkt als
+   Limette-TINTE (--accent-text) in VOLLER Stärke, ohne Fläche: volle Limette-Fläche tragen nur die Tage des Monats im Kopf, und Limette steht nie mit
+   Deckung unter 1 (Limette .45 wurde dunkel Oliv und hell Khaki, eine --accent-soft-Fläche dunkel ein Oliv-Fleck). Der Wochen-Haken deckt sich so mit den
+   sichtbaren Markierungen. Gedämpft wird nur die Zahl: ein Heute-Ring (Monatsanfang, im Vormonat betrachtet) bleibt scharf */
+.cal-day.outside:not(.trained) { background: transparent; }
+.cal-day.outside:not(.today) { box-shadow: none; }
+.cal-day.outside.trained { background: transparent; color: var(--accent-text); }
+.cal-day.outside .cal-day-num { opacity: 0.45; }
+.cal-day.outside.trained .cal-day-num { color: var(--muted-strong); }   /* = jeder andere Nachbarmonats-Tag (schlägt .cal-day.trained → inherit) */
+.cal-day.outside .cal-day-code, .cal-day.outside .cal-day-dot { opacity: 1; }
+.cal-week-check { align-self: stretch; display: flex; align-items: center; justify-content: center; }   /* .done → iconRing('check', accent), mittig zur Zahl + Kürzel der trainierten Tage */
+/* Legende: nur Kürzel dieses Monats mit Anzahl, auf der Textkante der Karte. Raster mit bündigen Spalten (Spaltenzahl --cols / --cols-sm aus
+   calendar.js legendCols): eine Zeile, wenn alles passt, sonst 2 × 2 bzw. 3 + 2 – kein einzelnes Element allein in der letzten Zeile, nie abgeschnitten */
+.cal-legend { display: grid; grid-template-columns: repeat(var(--cols, 1), max-content); gap: 6px 16px; }
+.cal-legend-item { display: inline-flex; align-items: baseline; gap: 4px; font-size: var(--fs-label); line-height: 1.3; font-weight: 600; color: var(--muted); white-space: nowrap; }   /* = .micro */
+.cal-legend-code { font-weight: 700; letter-spacing: 0.04em; color: var(--muted-strong); }   /* wie .cal-day-code im Kästchen */
+.cal-legend-n { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cal-empty-hint { text-align: center; padding: 2px 8px 0; }
 
-/* ---------- Raster ---------- */
-/* 7 Spalten + schmale Randspalte für den Wochen-Haken; läuft 10 px in den Kartenrand, damit die Kästchen ≥ 40 px bleiben */
-.cal-grid-wrap { display: flex; flex-direction: column; gap: 6px; margin: 0 -10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 14px; gap: 6px; align-items: center; }
-.cal-weekday { font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; }
-.cal-day { flex-direction: column; gap: 1px; padding: 0; min-width: 0; transition: transform 120ms var(--ease), background 150ms; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* min-width 0: auf 375 px schrumpfen statt überlaufen */
-.cal-day::after { content: ""; position: absolute; inset: -3px; }   /* Tippfläche ≥ 44 px trotz 6-px-Lücke */
-.cal-day:active:not(:disabled) { transform: scale(0.94); }
-.cal-day-num { font-size: 13px; font-weight: 500; line-height: 1; color: var(--muted-strong); }
-.cal-day.today:not(.trained) .cal-day-num { color: var(--ink); font-weight: 700; }
-.cal-day.trained .cal-day-num { font-size: 10px; font-weight: 600; color: inherit; opacity: 0.85; }
-.cal-day-code { font-size: 12px; font-weight: 700; line-height: 1.1; letter-spacing: 0.3px; }
-.cal-day-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-top: 2px; }
-.cal-day.future { opacity: 1; cursor: default; }
-.cal-day.future .cal-day-num { color: var(--muted); opacity: 0.45; font-weight: 400; }
-.cal-week-check { align-self: stretch; display: flex; align-items: center; justify-content: center; color: var(--accent); }
-.cal-legend { font-size: 11px; color: var(--muted); line-height: 1.6; }
-.cal-legend b { font-weight: 700; color: var(--muted-strong); }
-.cal-empty-hint { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.4; padding: 2px 8px 0; }
+/* ---------- Monatsbilanz: Overline (.section-title) + .page > .stat-grid.cal-stats direkt auf dem Grund – Fläche, Zahl, Glyphe und Unterzeilen kommen aus app.css.
+   Lange und kurze Spanne der Unterzeilen wie .food-cta-long/-short (calendar.js statsSection): Volumen-Schnitt „3,0 T JE TRAINING“ → ≤ 340 px „Ø 3,0 T“,
+   Rekorde „AN 6 MASCHINEN“ → „6 MASCHINEN“; das Leerzeichen am Zeilenanfang bzw. -ende des ausgeblendeten Teils fällt weg ---------- */
+.cal-short { display: none; }
 
-/* ---------- Monatsbilanz ---------- */
-.cal-summary { font-size: 17px; font-weight: 600; }
+/* ---------- Chart-Karte: Kopf = ui.chartHead („Trainingstage pro Woche“ + „LETZTE 8 WOCHEN“), unter jeder Säule ihre KW-Zahl (svgBars xLabels 'all',
+   laufende Woche in Tinte) – Stil aus app.css ---------- */
 
-/* ---------- Tag-Sheet ---------- */
-.daysheet-label { font-size: 13px; color: var(--muted); }
-.daysheet-section { gap: 6px; }
-.daysheet-food { font-size: 15px; color: var(--muted-strong); }
-.daysheet-note { width: 100%; font-size: 16px; font-weight: 400; color: var(--ink); outline: none; }
-.daysheet-note::placeholder { color: var(--muted); }
+/* ---------- Tag-Sheet: Gruppen = ui.overline (Label 8 px über Chips bzw. Zeilen), Trainingsart als Umbruch-Reihe (chips({ fit })), Essen-Zeile = listRow
+   mit 44-px-Kachel – Stil aus app.css. Maschinenzeilen wie .home-rows: das PR-Tag steht im Satzfluss der Meta (ui.machineMeta „2 Sätze · [PR] 172,5 × 8“),
+   Zeilenhöhe = Tag-Höhe → Zeilen mit und ohne Rekord gleich hoch ---------- */
+.daysheet { gap: var(--sheet-gap); }   /* EIN Innentakt in Sheets (= Lücke von .sheet-body, app.css) statt der festen 16 von .stack-lg */
+.daysheet-list .row-meta { font-variant-numeric: tabular-nums; line-height: var(--h-tag); }
+.daysheet-note { width: 100%; }
+/* Kennzahl-Leiste über den Maschinenzeilen (ab 2 Maschinen, daySheet.js figures): EINE Fläche --surface-2 mit 2–3 gleichen Spalten wie die Nährwert-Leiste
+   im Mahlzeit-Sheet, Haarlinie zwischen den Spalten. Zahl 28/900 kondensiert wie die Kachelzahl dreispaltiger Raster (≤ 360 px 24, s. unten) mit kleiner
+   Einheit 13/700 an der Zahl, darunter das Versal-Label 11/700 (Referenz 2: Kennzahl groß, Label winzig). Bei 375 px ≈ 101 px je Spalte („6.780 kg“ ≈ 87) */
+.daysheet-figs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 12px 4px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.daysheet-fig { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; text-align: center; }
+.daysheet-fig + .daysheet-fig { box-shadow: inset 1px 0 0 var(--hairline); }
+.daysheet-fig-num { max-width: 100%; font-size: var(--fs-num-sm); line-height: 1; font-weight: 900; letter-spacing: -0.045em; font-stretch: condensed; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.daysheet-fig-num > .stat-unit { font-size: var(--fs-caption); }   /* Stufe der Schriftreihe zur 28/24-px-Zahl (wie .stat-grid.grid-3) */
+.daysheet-fig > .label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Niedrige Bildschirme (≤ 700 px Höhe: 320 × 640, iPhone SE, Safari-Tab mit Leisten): die halbe Stufe (55dvh, 640 px → 352) endete bei drei Chip-Zeilen
+   mitten in der Kennzahl-Leiste – „6.780 kg · 9 · 4“ an der Fußkante, die Labels darunter. Dort misst sich das Sheet am Inhalt: mindestens die halbe Stufe
+   (Tage ohne Sätze sehen aus wie bisher, die Notiz steht ganz im Bild), höchstens so hoch, dass oben 220 px frei bleiben – auf Heute endet die
+   Datumsleiste im Kompakt-Modus bei ≈ 190 px und bleibt mit dem gewählten Tag sichtbar; im Kalender verdeckt es an Tagen mit Inhalt auch die erste
+   Rasterzeile (die Zeilen 2–6 lagen schon unter der halben Stufe) – bewusst: die ganze Kennzahl-Leiste wiegt mehr, der Sheet-Titel nennt den Tag. 640 px → 420: Leiste ganz, darunter die erste Maschinenzeile als Scroll-Hinweis. Ab 701 px bleibt die halbe Stufe (375 × 812: Leiste ganz im
+   Bild). Reihenfolge und Chips bleiben überall gleich (Fakt-Frage oben, alle sieben Arten sichtbar). Spezifität (0,3,0) schlägt .sheet-half aus app.css */
+@media (max-height: 700px) {
+  .sheet.sheet-half.daysheet-sheet { height: auto; min-height: calc(55dvh - var(--kb, 0px)); max-height: calc(100dvh - 220px - var(--kb, 0px)); }
+}
 
-@media (min-width: 420px) {
-  /* genug Platz: kein Überhang in den Kartenrand; auf breiten Fenstern (Desktop-Test) Kästchen nicht riesig werden lassen */
-  .cal-grid-wrap, .cal-month-nav { margin-left: auto; margin-right: auto; width: 100%; max-width: 420px; }
+/* Schmale Telefone (≤ 360 px): Legende mit eigener Spaltenzahl und Spaltenlücke 10 px (= LEGEND_GAP_SM in calendar.js – bei 320 px 3 + 2 statt 2 + 2 + 1);
+   Kachelzahl 30/28 (Token) → Kästchen-Unterkante 4 px über der Zeilenunterkante = Grundlinie. Kennzahl-Leiste im Tag-Sheet 24 statt 28: bei 320 px bleiben
+   ≈ 83 px je Spalte, „6.780 kg“ in 28 (≈ 87 px) würde gekappt, in 24 ≈ 77 px */
+@media (max-width: 360px) {
+  .cal-legend { grid-template-columns: repeat(var(--cols-sm, 1), max-content); column-gap: 10px; }
+  .cal-goal-boxes { padding-bottom: 4px; }
+  .daysheet-fig-num { font-size: var(--fs-sheet); }
+}
+/* iPhone SE (≤ 340 px, Karteninnenbreite 248 px): Lücke 4 px und schmalerer Außenring, damit die Kästchen ≈ 29 × 33 px groß bleiben (Gruppe 13 + 2 + 11);
+   Zielkästchen 14 px (6 Kästchen + „6 VON 6 TAGEN“ in einer Zeile). Kachel-Unterzeilen in der Kurzform (102 px Innenbreite, normale Sperrung wie jede
+   Kachel der App): „Ø 3,0 T“ statt „3,0 T JE TRAINING“, „12 MASCHINEN“ (≈ 93 px) statt „AN 12 MASCHINEN“.
+   Tag-Sheet: die Maschinenzeilen ohne Pfeil – Volumen + Pfeil ließen dem Satz 130 px, „2 Sätze · PR 172,5 × 8“ braucht ≈ 153; die 26 px des Pfeils
+   reichen. Die Zeile bleibt als Ganzes tippbar (wie die Maschinenzeilen auf Heute, die auch ohne Pfeil ins Dex führen) */
+@media (max-width: 340px) {
+  .daysheet-list .row-chev { display: none; }
+  .cal-weekdays, .cal-grid { gap: 4px; }
+  .cal-day { gap: 2px; padding-top: calc(58.333% - 13px); }
+  .cal-day::after { inset: -2px; }
+  .cal-day.today { box-shadow: 0 0 0 1.5px var(--ring-gap), 0 0 0 3px var(--cta); }
+  .cal-goal-boxes { gap: 5px; }
+  .cal-goal-box { width: 14px; height: 14px; border-radius: 4px; }
+  .cal-short { display: inline; }
+  .cal-long { display: none; }
 }

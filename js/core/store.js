@@ -20,13 +20,14 @@ export const DEFAULT_SETTINGS = {
   weekGoal: 4,
   targetKg: null,
   stepKg: 2.5,
+  restSec: 90,              // Pause nach Satz in Sekunden, 0 = aus (Bestandsdaten bekommen den Default per Deep-Merge)
   theme: 'system',          // 'system' | 'light' | 'dark'
   ai: { provider: 'gemini', geminiKey: '', anthropicKey: '', model: '', useAI: true },
   haptics: true,
   showCarbsFat: true,
   dexSort: 'recent',        // 'recent' | 'sessions' | 'heaviest' | 'neglected' | 'name'
   dexFilter: 'all',         // 'all' | Gruppen-ID
-  dismissed: { install: false, goals: false, ai: false },
+  dismissed: { install: false, goals: false, ai: false, installAt: null },   // installAt: Zeitstempel von „Verstanden“ (Heute-Install-Hinweis, 7-Tage-Wiedervorlage in home.js)
   lastBackupAt: null,
 };
 
@@ -156,6 +157,8 @@ function loadSettings() {
     state.settings = raw ? deepMerge(clone(DEFAULT_SETTINGS), JSON.parse(raw)) : clone(DEFAULT_SETTINGS);
   } catch { state.settings = clone(DEFAULT_SETTINGS); }
 }
+// Einstellungen schon beim Laden des Moduls lesen (localStorage ist synchron): app.js setzt das Farbschema vor store.init() – sonst gälte beim Start kurz bzw. dauerhaft „System“
+loadSettings();
 export function getSettings() { return state.settings; }
 /** Teil-Objekt reicht, z. B. saveSettings({goals:{protein:180}}) */
 export function saveSettings(patch) {

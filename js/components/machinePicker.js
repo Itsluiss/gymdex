@@ -1,30 +1,38 @@
-// GymDex – „Maschine wählen“ (SPEC §2.4): Foto-Frage, KI-Alternativen, Suche, Zuletzt-Kacheln, Alle nach Muskelgruppe,
+// GymDex – „Maschine wählen“ (SPEC §2.4, Redesign §3.9): Foto-Frage, KI-Alternativen (Chips), Suche (.field), Zuletzt-Kacheln im Stat-Kachel-Look
+// (erst ab RECENT_FROM Maschinen – bei wenigen stünde jede doppelt da), danach alle Maschinen nach Muskelgruppe (ein Overline je Gruppe, listRow) – jede
+// GENAU EINMAL unter ihrer Hauptgruppe (insights.mainGroup, dieselbe Gruppe wie die Farbe der Dex-Karte); Nebenmuskeln findet die Suche.
 // Standardliste („+ Neue Maschine“) mit eigenem Namen. Legt selbst nichts an – meldet {machineId} oder {newMachine} an onPick.
 
 import * as store from '../core/store.js';
-import { el, clear, button, chips, thumb, listRow, openSheet, caption } from '../core/ui.js';
-import { machineStats, sortMachines, filterMachines } from '../core/stats.js';
+import { el, clear, button, chips, thumb, listRow, openSheet, caption, icon } from '../core/ui.js';
+import { machineStats, sortMachines, filterMachines, sessionMinutes } from '../core/stats.js';
+import { mainGroup } from '../core/insights.js';
 import { findMachineByName } from '../core/workout.js';
-import { fmtSet, fmtNum, fmtInt } from '../core/format.js';
-import { MUSCLE_GROUPS, STANDARD_MACHINES, groupsOf, nameNorm } from '../core/constants.js';
+import { fmtSet, fmtNum, fmtInt, fmtMinutes, fmtWhen, ELLIPSIS } from '../core/format.js';
+import { MUSCLE_GROUPS, STANDARD_MACHINES, nameNorm } from '../core/constants.js';
 
 const RECENT_MAX = 6;
+const RECENT_FROM = 8;   // „ZULETZT“ erst ab 8 Maschinen: darunter passt die ganze Liste auf einen Blick, die Kacheln wiederholten nur ihre Zeilen
 const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'de');
 
-/** Zeilen-Meta „Lv 4 · 80×10“ (letzter Satz), ohne Sätze „Lv 1 · noch kein Satz“ */
+/** Zeilen-Meta wie die Dex-Karte, MIT Wann: „Level 4 · 70 × 8 · heute“ = bester Satz der LETZTEN Einheit (kompakt wie jede Zeile, in der der Satz neben
+ *  anderem steht – format.fmtSet). Das „heute“ / „vor 3 Tagen“ zeigt, dass es die letzte Einheit ist und nicht der Rekord (den nennt der Kopf des
+ *  Satz-Sheets „Level 5 · Rekord 170 kg × 8“). Körpergewicht „12 Wdh.“, Cardio „Stufe 8 · 20 min“ (Minuten der Einheit; ohne Stufe „20 min“), ohne Sätze „Level 1 · noch kein Satz“ */
 function metaFor(m) {
   const s = machineStats(m.id);
-  const last = s.sets.length ? s.sets[s.sets.length - 1] : null;
-  let setText = 'noch kein Satz';
-  if (last) setText = m.category === 'Cardio' ? `St. ${fmtNum(last.weight, 0)} · ${fmtInt(last.reps)} min` : fmtSet(last.weight, last.reps);
-  return `Lv ${s.level.level} · ${setText}`;
+  const last = s.sessions.length ? s.sessions[s.sessions.length - 1] : null;
+  const b = last ? last.bestSet : null;
+  if (!b) return `Level ${s.level.level} · noch kein Satz`;
+  const setText = m.category === 'Cardio' ? [Number(b.weight) > 0 ? `Stufe ${fmtNum(b.weight, 0)}` : null, fmtMinutes(sessionMinutes(last))].filter(Boolean).join(' · ')   // Stufe 0 entfällt
+    : Number(b.weight) > 0 ? fmtSet(b.weight, b.reps) : `${fmtInt(b.reps)} Wdh.`;
+  return `Level ${s.level.level} · ${setText} · ${fmtWhen(last.date)}`;
 }
 function stdMatches(s, q) {
   const n = q.toLowerCase();
   return s.name.toLowerCase().includes(n) || s.muscles.some((m) => m.toLowerCase().includes(n)) || s.category.toLowerCase().includes(n);
 }
 const stdByName = (name) => { const n = nameNorm(name); return n ? STANDARD_MACHINES.find((s) => nameNorm(s.name) === n) || null : null; };
-const stdGroupIds = (s) => groupsOf({ muscles: s.muscles, category: s.category });
+const stdGroup = (s) => mainGroup({ muscles: s.muscles, category: s.category });   // auch die Standardliste: jeder Name genau einmal
 
 /**
  * Core-Lücke (ui.js attachSwipeDown): die Sheet-Kopfzeile fängt den Zeiger per setPointerCapture ein, aktuelle Browser
@@ -62,21 +70,22 @@ export function openMachinePicker({ photo = null, alternatives = [], exclude = [
   if (photo) {
     headParts.push(el('div', { class: 'mpick-head' },
       el('img', { class: 'mpick-photo', src: photo, alt: '' }),
-      el('div', { class: 'grow' }, el('div', { class: 'mpick-question' }, title || 'Welche Maschine ist das?'), captionText ? caption(captionText) : null)));
+      el('div', { class: 'grow' }, el('div', { class: 'mpick-question title' }, title || 'Welche Maschine ist das?'), captionText ? caption(captionText) : null)));
   } else if (captionText) headParts.push(caption(captionText));
 
   const search = el('input', {
-    type: 'search', placeholder: 'Maschine suchen…', inputmode: 'search', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Maschine suchen',
+    class: 'field', type: 'search', placeholder: `Maschine suchen${ELLIPSIS}`, inputmode: 'search', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Maschine suchen',
     onInput: (e) => { query = e.target.value; renderList(); },
   });
+  const searchWrap = el('div', { class: 'mpick-search' }, icon('search', { size: 20 }), search);   // Lupe wie im Essen-Sheet
   const own = el('input', {
-    type: 'text', placeholder: 'Eigener Name…', inputmode: 'text', autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', 'aria-label': 'Eigener Name',
+    class: 'field', type: 'text', placeholder: `Eigener Name${ELLIPSIS}`, inputmode: 'text', autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', 'aria-label': 'Eigener Name',
     onInput: (e) => { query = e.target.value; renderList(); },
     onKeydown: (e) => { if (e.key === 'Enter') submitOwn(); },
   });
   const ownRow = el('div', { class: 'mpick-own', hidden: true }, own, button('Weiter', { kind: 'secondary', size: 'sm', onClick: submitOwn }));
   const listEl = el('div', { class: 'mpick-list' });
-  const root = el('div', { class: 'mpick' }, headParts, buildAlts(), search, ownRow, listEl);
+  const root = el('div', { class: 'mpick' }, headParts, buildAlts(), searchWrap, ownRow, listEl);
 
   const handle = openSheet({
     title: photo ? '' : (title || 'Maschine wählen'), size: 'full', content: root, className: 'mpick-sheet',
@@ -126,7 +135,7 @@ export function openMachinePicker({ photo = null, alternatives = [], exclude = [
     }
     if (!items.length) return null;
     const row = chips({ items, value: null, scroll: true, onChange: (id) => { const t = targets.get(id); if (!t) return; if (t.machine) pickMachine(t.machine); else pickNew({ name: t.name }); } });
-    return el('div', { class: 'mpick-alts' }, el('div', { class: 'field-label' }, 'Vorschläge'), row.el);
+    return el('div', { class: 'mpick-alts' }, el('div', { class: 'label' }, 'Vorschläge'), row.el);
   }
 
   // ---------- Listen ----------
@@ -134,7 +143,7 @@ export function openMachinePicker({ photo = null, alternatives = [], exclude = [
   function renderAll() {
     const empty = available().length === 0;
     const std = standardMode || empty;
-    search.hidden = std;
+    searchWrap.hidden = std;
     ownRow.hidden = !std;
     if (empty) handle.setFooter(null);   // Leerzustand: Standardliste direkt, kein Umschalter nötig
     else if (std) handle.setFooter(button('Zurück zur Liste', { kind: 'text', icon: 'chevronLeft', full: true, onClick: () => { standardMode = false; resetQuery(); renderAll(); } }));
@@ -153,10 +162,11 @@ export function openMachinePicker({ photo = null, alternatives = [], exclude = [
       listEl.append(button(`„${q}“ neu anlegen`, { kind: 'secondary', icon: 'plus', full: true, onClick: () => pickNew({ name: q }) }));
       return;
     }
-    const recent = sortMachines(all, 'recent').filter((m) => machineStats(m.id).lastDate).slice(0, RECENT_MAX);
-    if (recent.length) listEl.append(el('div', { class: 'mpick-section' }, 'Zuletzt'), el('div', { class: 'mpick-grid' }, recent.map(tileFor)));
-    listEl.append(el('div', { class: 'mpick-section' }, 'Alle'));
-    for (const g of groupMachines(all)) listEl.append(el('div', { class: 'mpick-group' }, g.label), el('div', { class: 'list' }, g.items.map(rowFor)));
+    // „ZULETZT“ nur, wenn die Liste lang ist (ab RECENT_FROM Maschinen) – bei 7 Maschinen stünde jede Kachel noch einmal als Zeile direkt darunter
+    const recent = all.length >= RECENT_FROM ? sortMachines(all, 'recent').filter((m) => machineStats(m.id).lastDate).slice(0, RECENT_MAX) : [];
+    if (recent.length) listEl.append(el('div', { class: 'mpick-section label' }, 'Zuletzt'), el('div', { class: 'mpick-grid' }, recent.map(tileFor)));
+    // danach direkt die Gruppen (Brust, Rücken, …) – ein Overline je Abschnitt, kein leeres „Alle“ davor (Spec §2.3)
+    for (const g of groupMachines(all)) listEl.append(el('div', { class: 'mpick-group label' }, g.label), el('div', { class: 'list' }, g.items.map(rowFor)));
   }
   /** Standardliste minus bereits vorhandene Namen, nach Gruppen */
   function renderStandard(q) {
@@ -167,32 +177,36 @@ export function openMachinePicker({ photo = null, alternatives = [], exclude = [
       return;
     }
     for (const g of MUSCLE_GROUPS) {
-      const items = list.filter((s) => stdGroupIds(s).includes(g.id));
+      const items = list.filter((s) => stdGroup(s) === g.id);
       if (!items.length) continue;
-      listEl.append(el('div', { class: 'mpick-group' }, g.label), el('div', { class: 'list' }, items.map(stdRow)));
+      listEl.append(el('div', { class: 'mpick-group label' }, g.label), el('div', { class: 'list' }, items.map(stdRow)));
     }
+    const rest = list.filter((s) => !stdGroup(s));
+    if (rest.length) listEl.append(el('div', { class: 'mpick-group label' }, 'Sonstiges'), el('div', { class: 'list' }, rest.map(stdRow)));
   }
-  /** Eine Maschine erscheint unter jeder ihrer Gruppen; ohne Gruppe unter „Sonstiges“ */
+  /** Jede Maschine genau EINMAL – unter ihrer Hauptgruppe (insights.mainGroup: meiste Muskeln, bei Gleichstand der zuerst genannte; Cardio über die
+   *  Kategorie) – Brustpresse steht unter BRUST, nicht noch einmal unter ARME. Ohne Gruppe unter „Sonstiges“; Nebenmuskeln findet die Suche (alle Muskeln). */
   function groupMachines(list) {
     const out = [];
     for (const g of MUSCLE_GROUPS) {
-      const items = list.filter((m) => groupsOf(m).includes(g.id)).sort(byName);
+      const items = list.filter((m) => mainGroup(m) === g.id).sort(byName);
       if (items.length) out.push({ id: g.id, label: g.label, items });
     }
-    const rest = list.filter((m) => groupsOf(m).length === 0).sort(byName);
+    const rest = list.filter((m) => !mainGroup(m)).sort(byName);
     if (rest.length) out.push({ id: 'other', label: 'Sonstiges', items: rest });
     return out;
   }
   function rowFor(m) {
-    return listRow({ thumb: thumb(m.thumb, { size: 40, radius: 10 }), title: m.name, meta: metaFor(m), chevron: false, onClick: () => pickMachine(m) });
+    return listRow({ thumb: thumb(m.thumb, { size: 44, radius: 12 }), title: m.name, meta: metaFor(m), chevron: false, onClick: () => pickMachine(m) });
   }
+  /** Zuletzt-Kachel im .stat-tile-Look (--surface-2, --radius-sm): Thumb 56 + Name */
   function tileFor(m) {
-    return el('button', { class: 'mpick-tile', type: 'button', onClick: () => pickMachine(m) },
-      thumb(m.thumb, { size: 48, radius: 12 }), el('span', { class: 'mpick-tile-name' }, m.name));
+    return el('button', { class: 'mpick-tile', type: 'button', title: m.name, onClick: () => pickMachine(m) },
+      thumb(m.thumb, { size: 56, radius: 16 }), el('span', { class: 'mpick-tile-name' }, m.name));
   }
   function stdRow(s) {
     return listRow({
-      thumb: thumb(null, { size: 40, radius: 10 }), title: s.name, meta: s.muscles.length ? s.muscles.join(' · ') : s.category, chevron: false,
+      thumb: thumb(null, { size: 44, radius: 12 }), title: s.name, meta: s.muscles.length ? s.muscles.join(' · ') : s.category, chevron: false,
       onClick: () => pickNew({ name: s.name, muscles: s.muscles, category: s.category }),
     });
   }
